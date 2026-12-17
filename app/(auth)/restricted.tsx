@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
-import { ShieldAlert } from 'lucide-react-native';
+import { ArrowLeft, ShieldAlert } from 'lucide-react-native';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { BrandLogo, Button, Card } from '@/components/common';
-import { AUTH_MESSAGES } from '@/constants/app';
+import { Badge, BrandLogo, Button, Card } from '@/components/common';
+import { ALLOWED_EMAIL_DOMAIN, AUTH_MESSAGES } from '@/constants/app';
 import { signOutUser } from '@/services/authService';
 import { useAuthStore } from '@/store/authStore';
 import { colors, radii, spacing, typography } from '@/theme';
@@ -21,11 +21,14 @@ export default function RestrictedScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.center}>
-        <BrandLogo size="md" />
+        <View style={styles.logoWrap}>
+          <BrandLogo size="lg" showTagline />
+        </View>
         <Card variant="elevated" padding="xxl" style={styles.card}>
           <View style={styles.iconWrap}>
-            <ShieldAlert size={28} color={colors.danger} />
+            <ShieldAlert size={30} color={colors.danger} />
           </View>
+          <Badge label={`@${ALLOWED_EMAIL_DOMAIN} Domain Guard`} tone="danger" />
           <Text style={styles.title}>Access Restricted</Text>
           <Text style={styles.message}>
             {authError || AUTH_MESSAGES.DOMAIN_RESTRICTED}
@@ -33,7 +36,9 @@ export default function RestrictedScreen() {
           <Button
             title="Return to Login"
             variant="primary"
+            size="lg"
             fullWidth
+            leftIcon={<ArrowLeft size={16} color={colors.textOnPrimary} />}
             onPress={handleReturn}
           />
         </Card>
@@ -54,15 +59,18 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     gap: spacing.xl,
   },
+  logoWrap: {
+    alignItems: 'center',
+  },
   card: {
     width: '100%',
     maxWidth: 440,
     alignItems: 'center',
-    gap: spacing.lg,
+    gap: spacing.md,
   },
   iconWrap: {
-    width: 60,
-    height: 60,
+    width: 64,
+    height: 64,
     borderRadius: radii.pill,
     backgroundColor: colors.dangerSoft,
     alignItems: 'center',
@@ -77,5 +85,6 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.textSecondary,
     textAlign: 'center',
+    marginBottom: spacing.xs,
   },
 });

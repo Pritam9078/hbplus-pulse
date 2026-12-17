@@ -68,9 +68,7 @@ export function BrandLogo({
 }
 
 const styles = StyleSheet.create({
-  container: {
-    alignSelf: 'flex-start',
-  },
+  container: {},
   row: {
     flexDirection: 'row',
     alignItems: 'center',
