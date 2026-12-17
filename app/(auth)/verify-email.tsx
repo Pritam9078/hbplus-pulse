@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { MailCheck, RefreshCw } from 'lucide-react-native';
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Badge, BrandLogo, Button, Card } from '@/components/common';
 import { AUTH_MESSAGES } from '@/constants/app';
@@ -11,6 +11,8 @@ import { colors, radii, spacing, typography } from '@/theme';
 
 export default function VerifyEmailScreen() {
   const [checking, setChecking] = useState(false);
+  const { width } = useWindowDimensions();
+  const isMobile = width < 720;
 
   const handleRefresh = async () => {
     if (!supabase) return;
@@ -40,9 +42,9 @@ export default function VerifyEmailScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.center}>
+      <View style={[styles.center, isMobile && styles.centerMobile]}>
         <BrandLogo size="md" />
-        <Card variant="elevated" padding="xxl" style={styles.card}>
+        <Card variant="elevated" padding={isMobile ? 'lg' : 'xxl'} style={styles.card}>
           <View style={styles.iconWrap}>
             <MailCheck size={28} color={colors.primary} />
           </View>
@@ -81,6 +83,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: spacing.xl,
     gap: spacing.xl,
+  },
+  centerMobile: {
+    padding: spacing.md,
+    gap: spacing.md,
   },
   card: {
     width: '100%',

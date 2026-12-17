@@ -328,7 +328,7 @@ export default function ProfileCompletionScreen() {
             uri={form.avatar_url || null}
             size={56}
           />
-          <View style={{ flex: 1, gap: spacing.xs }}>
+          <View style={[styles.photoInputWrap, isMobile && styles.fullInput]}>
             <Input
               label="Profile Photo URL *"
               placeholder="https://... or generate an HB+ avatar"
@@ -616,6 +616,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
   },
+  photoInputWrap: { flex: 1, minWidth: 200, gap: spacing.xs },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   halfInput: { flex: 1, minWidth: 230 },
   thirdInput: { flex: 1, minWidth: 160 },

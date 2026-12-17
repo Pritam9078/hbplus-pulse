@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { ArrowRight, ShieldCheck } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   type OnboardingRole,
@@ -14,6 +14,8 @@ import { colors, spacing, typography } from '@/theme';
 
 export default function SelectRoleScreen() {
   const { session, profile, roles } = useAuthStore();
+  const { width } = useWindowDimensions();
+  const isMobile = width < 720;
   const [selectedRole, setSelectedRole] = useState<OnboardingRole | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -52,9 +54,9 @@ export default function SelectRoleScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.center}>
+      <ScrollView contentContainerStyle={[styles.center, isMobile && styles.centerMobile]}>
         <BrandLogo size="md" showTagline />
-        <Card variant="elevated" padding="xxl" style={styles.card}>
+        <Card variant="elevated" padding={isMobile ? 'lg' : 'xxl'} style={styles.card}>
           <Badge label="Step 2 of Onboarding" tone="cyan" />
           <Text style={styles.title}>Choose Your HB+ Role</Text>
           <Text style={styles.subtitle}>
@@ -109,6 +111,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: spacing.xl,
     gap: spacing.xl,
+  },
+  centerMobile: {
+    padding: spacing.md,
+    gap: spacing.md,
   },
   card: {
     width: '100%',

@@ -320,9 +320,9 @@ function ClientsContent() {
             )?.full_name;
 
             return (
-              <Card key={client.id} variant="elevated" padding="lg" style={styles.itemCard}>
+              <Card key={client.id} variant="elevated" padding={isMobile ? 'md' : 'lg'} style={styles.itemCard}>
                 <View style={styles.itemTop}>
-                  <View style={{ flex: 1, gap: 3 }}>
+                  <View style={[styles.itemInfo, isMobile && styles.fullMobile]}>
                     <View style={styles.nameRow}>
                       <Text style={styles.clientName}>{client.full_name}</Text>
                       <Badge label={client.client_code} tone="cyan" />
@@ -468,6 +468,8 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: spacing.md,
   },
+  itemInfo: { flex: 1, minWidth: 220, gap: 3 },
+  fullMobile: { minWidth: 0, flexBasis: '100%' },
   nameRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
   clientName: { ...typography.h3, color: colors.textPrimary },
   meta: { ...typography.caption, color: colors.textSecondary },

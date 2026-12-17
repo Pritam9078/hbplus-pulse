@@ -84,6 +84,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
     minHeight: 44,
+    minWidth: 0,
   },
   inputRowFocused: {
     borderColor: colors.primary,
@@ -98,6 +99,7 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    minWidth: 0,
     fontFamily: fontFamilies.body,
     fontSize: 14,
     color: colors.textPrimary,

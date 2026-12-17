@@ -247,7 +247,7 @@ export default function UnifiedDashboardScreen() {
             </Text>
           </View>
 
-          <View style={styles.quickActions}>
+          <View style={[styles.quickActions, isMobile && styles.fullMobile]}>
             <PermissionGate permission={PERMISSIONS.USERS_APPROVE} mode="write">
               <Button
                 title={
@@ -592,6 +592,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
+    maxWidth: '100%',
   },
   kpiGrid: {
     flexDirection: 'row',
