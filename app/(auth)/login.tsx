@@ -314,7 +314,7 @@ export default function LoginScreen() {
               <View style={styles.authHeaderTop}>
                 <View style={styles.lockPill}>
                   <Lock size={13} color={colors.primary} />
-                  <Text style={styles.lockPillText}>Supabase Auth • PKCE</Text>
+                  <Text style={styles.lockPillText}>HB+ Secure Access</Text>
                 </View>
                 <View style={styles.modeSwitch}>
                   <Pressable
