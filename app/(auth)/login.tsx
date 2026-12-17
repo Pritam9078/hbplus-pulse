@@ -519,71 +519,73 @@ export default function LoginScreen() {
                   )}
                 />
 
-                <Controller
-                  control={signUpForm.control}
-                  name="password"
-                  render={({ field: { onChange, onBlur, value } }) => (
-                    <View style={styles.passwordWrap}>
-                      <Input
-                        label="Password"
-                        placeholder="8+ chars, upper, lower & number/symbol"
-                        secureTextEntry={!showPassword}
-                        autoCapitalize="none"
-                        leftIcon={<Lock size={16} color={colors.textMuted} />}
-                        value={value}
-                        onBlur={onBlur}
-                        onChangeText={onChange}
-                        error={signUpForm.formState.errors.password?.message}
-                        style={{ paddingRight: 36 }}
-                      />
-                      <Pressable
-                        accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
-                        onPress={() => setShowPassword((prev) => !prev)}
-                        style={styles.eyeButton}
-                      >
-                        {showPassword ? (
-                          <EyeOff size={17} color={colors.textSecondary} />
-                        ) : (
-                          <Eye size={17} color={colors.textSecondary} />
-                        )}
-                      </Pressable>
-                    </View>
-                  )}
-                />
+                <View style={styles.passwordRow}>
+                  <Controller
+                    control={signUpForm.control}
+                    name="password"
+                    render={({ field: { onChange, onBlur, value } }) => (
+                      <View style={[styles.passwordWrap, styles.passwordHalf]}>
+                        <Input
+                          label="Password"
+                          placeholder="8+ chars, A-z, 0-9"
+                          secureTextEntry={!showPassword}
+                          autoCapitalize="none"
+                          leftIcon={<Lock size={16} color={colors.textMuted} />}
+                          value={value}
+                          onBlur={onBlur}
+                          onChangeText={onChange}
+                          error={signUpForm.formState.errors.password?.message}
+                          style={{ paddingRight: 36 }}
+                        />
+                        <Pressable
+                          accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                          onPress={() => setShowPassword((prev) => !prev)}
+                          style={styles.eyeButton}
+                        >
+                          {showPassword ? (
+                            <EyeOff size={17} color={colors.textSecondary} />
+                          ) : (
+                            <Eye size={17} color={colors.textSecondary} />
+                          )}
+                        </Pressable>
+                      </View>
+                    )}
+                  />
 
-                <Controller
-                  control={signUpForm.control}
-                  name="confirmPassword"
-                  render={({ field: { onChange, onBlur, value } }) => (
-                    <View style={styles.passwordWrap}>
-                      <Input
-                        label="Confirm Password"
-                        placeholder="Re-enter your password"
-                        secureTextEntry={!showConfirmPassword}
-                        autoCapitalize="none"
-                        leftIcon={<Lock size={16} color={colors.textMuted} />}
-                        value={value}
-                        onBlur={onBlur}
-                        onChangeText={onChange}
-                        error={signUpForm.formState.errors.confirmPassword?.message}
-                        style={{ paddingRight: 36 }}
-                      />
-                      <Pressable
-                        accessibilityLabel={
-                          showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'
-                        }
-                        onPress={() => setShowConfirmPassword((prev) => !prev)}
-                        style={styles.eyeButton}
-                      >
-                        {showConfirmPassword ? (
-                          <EyeOff size={17} color={colors.textSecondary} />
-                        ) : (
-                          <Eye size={17} color={colors.textSecondary} />
-                        )}
-                      </Pressable>
-                    </View>
-                  )}
-                />
+                  <Controller
+                    control={signUpForm.control}
+                    name="confirmPassword"
+                    render={({ field: { onChange, onBlur, value } }) => (
+                      <View style={[styles.passwordWrap, styles.passwordHalf]}>
+                        <Input
+                          label="Confirm Password"
+                          placeholder="Re-enter password"
+                          secureTextEntry={!showConfirmPassword}
+                          autoCapitalize="none"
+                          leftIcon={<Lock size={16} color={colors.textMuted} />}
+                          value={value}
+                          onBlur={onBlur}
+                          onChangeText={onChange}
+                          error={signUpForm.formState.errors.confirmPassword?.message}
+                          style={{ paddingRight: 36 }}
+                        />
+                        <Pressable
+                          accessibilityLabel={
+                            showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'
+                          }
+                          onPress={() => setShowConfirmPassword((prev) => !prev)}
+                          style={styles.eyeButton}
+                        >
+                          {showConfirmPassword ? (
+                            <EyeOff size={17} color={colors.textSecondary} />
+                          ) : (
+                            <Eye size={17} color={colors.textSecondary} />
+                          )}
+                        </Pressable>
+                      </View>
+                    )}
+                  />
+                </View>
 
                 <Controller
                   control={signUpForm.control}
@@ -745,6 +747,8 @@ const styles = StyleSheet.create({
   dividerLine: { flex: 1, height: 1, backgroundColor: colors.borderSubtle },
   dividerText: { ...typography.caption, color: colors.textMuted },
   form: { gap: spacing.md },
+  passwordRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  passwordHalf: { flex: 1, minWidth: 185 },
   passwordWrap: { position: 'relative' },
   eyeButton: { position: 'absolute', right: 12, top: 33, padding: 4 },
   noticeBox: {
