@@ -27,6 +27,7 @@ function TasksContent() {
   const [priority, setPriority] = useState<TaskPriority>('medium');
   const [assignedTo, setAssignedTo] = useState('');
   const [dueDate, setDueDate] = useState(new Date().toISOString().slice(0, 10));
+  const [feedback, setFeedback] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!supabase) {
@@ -37,6 +38,7 @@ function TasksContent() {
       supabase.from('tasks').select('*').order('created_at', { ascending: false }),
       supabase.from('profiles').select('id, full_name').eq('status', 'active'),
     ]);
+    if (taskRes.error) setFeedback(taskRes.error.message);
     setTasks((taskRes.data ?? []) as OperationalTask[]);
     setTeam((teamRes.data ?? []) as Array<{ id: string; full_name: string }>);
     if (profile && !assignedTo) setAssignedTo(profile.id);
@@ -48,8 +50,13 @@ function TasksContent() {
   }, [load]);
 
   const handleCreate = async () => {
-    if (!supabase || !profile || !title.trim()) return;
-    await supabase.from('tasks').insert({
+    if (!supabase || !profile) return;
+    if (!title.trim()) {
+      setFeedback('Task title is required.');
+      return;
+    }
+    setFeedback(null);
+    const { error } = await supabase.from('tasks').insert({
       task_code: `TSK-${Math.floor(1000 + Math.random() * 9000)}`,
       title: title.trim(),
       description: description.trim() || null,
@@ -59,6 +66,10 @@ function TasksContent() {
       due_date: dueDate || null,
       created_by: profile.id,
     });
+    if (error) {
+      setFeedback(error.message);
+      return;
+    }
     setTitle('');
     setDescription('');
     setShowCreate(false);
@@ -67,7 +78,12 @@ function TasksContent() {
 
   const handleUpdateStatus = async (id: string, status: TaskStatus) => {
     if (!supabase) return;
-    await supabase.from('tasks').update({ status }).eq('id', id);
+    setFeedback(null);
+    const { error } = await supabase.from('tasks').update({ status }).eq('id', id);
+    if (error) {
+      setFeedback(error.message);
+      return;
+    }
     load();
   };
 
@@ -82,7 +98,7 @@ function TasksContent() {
       contentContainerStyle={[styles.container, isMobile && styles.containerMobile]}
     >
       <View style={styles.headerRow}>
-        <View>
+        <View style={isMobile ? { width: '100%' } : { flex: 1, minWidth: 240 }}>
           <Text style={styles.title}>Task Management</Text>
           <Text style={styles.subtitle}>Track assignments, priorities, and completion across HB+.</Text>
         </View>
@@ -95,6 +111,12 @@ function TasksContent() {
           />
         </PermissionGate>
       </View>
+
+      {feedback && (
+        <Card variant="blush" padding="md">
+          <Text style={{ ...typography.bodyMedium, color: colors.danger }}>{feedback}</Text>
+        </Card>
+      )}
 
       {showCreate && (
         <Card variant="elevated" padding="xl" style={styles.formCard}>
@@ -154,9 +176,9 @@ function TasksContent() {
       ) : (
         <View style={styles.list}>
           {visibleTasks.map((t) => (
-            <Card key={t.id} variant="elevated" padding="lg" style={styles.itemCard}>
+            <Card key={t.id} variant="elevated" padding={isMobile ? 'md' : 'lg'} style={styles.itemCard}>
               <View style={styles.rowBetween}>
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, minWidth: isMobile ? 160 : 220 }}>
                   <Text style={styles.name}>{t.title}</Text>
                   <Text style={styles.meta}>
                     {t.task_code} {t.due_date ? `• Due ${t.due_date}` : ''}
@@ -227,7 +249,7 @@ const styles = StyleSheet.create({
   formCard: { gap: spacing.md },
   label: { ...typography.caption, color: colors.textHeading },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  chip: { paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radii.pill, backgroundColor: colors.surfaceSoft, borderWidth: 1, borderColor: colors.borderSubtle },
+  chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.md, paddingVertical: 8, borderRadius: radii.pill, backgroundColor: colors.surfaceSoft, borderWidth: 1, borderColor: colors.borderSubtle },
   chipActive: { backgroundColor: colors.secondarySoft, borderColor: colors.primary },
   chipText: { ...typography.caption, color: colors.textPrimary, textTransform: 'capitalize' },
   list: { gap: spacing.md },

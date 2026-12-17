@@ -67,13 +67,23 @@ const signUpSchema = z
       .regex(/[a-z]/, 'Include at least one lowercase letter.')
       .regex(/[0-9!@#$%^&*]/, 'Include at least one number or symbol.'),
     confirmPassword: z.string().min(1, 'Please confirm your password.'),
-    role: z.enum(['coach', 'nutritionist'], {
-      message: 'Please select Coach or Nutritionist.',
-    }),
+    role: z.string().optional(),
   })
-  .refine((data) => data.password === data.confirmPassword, {
-    path: ['confirmPassword'],
-    message: 'Passwords do not match.',
+  .superRefine((data, ctx) => {
+    if (data.password !== data.confirmPassword) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['confirmPassword'],
+        message: 'Passwords do not match.',
+      });
+    }
+    if (data.role !== 'coach' && data.role !== 'nutritionist') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['role'],
+        message: 'Please select Coach or Nutritionist.',
+      });
+    }
   });
 
 type SignInValues = z.infer<typeof signInSchema>;
@@ -258,7 +268,7 @@ export function AuthPortalScreen({ initialMode = 'signin' }: AuthPortalScreenPro
       fullName: values.fullName,
       email: values.email,
       password: values.password,
-      requestedRole: values.role,
+      requestedRole: values.role as OnboardingRole,
     });
     setIsEmailLoading(false);
 
@@ -289,6 +299,40 @@ export function AuthPortalScreen({ initialMode = 'signin' }: AuthPortalScreenPro
     router.replace(nextMode === 'signup' ? '/(auth)/signup' : '/(auth)/login');
   };
 
+  const renderPillarCards = () => (
+    <View style={styles.pillarGrid}>
+      <Card
+        variant="soft"
+        padding="lg"
+        style={isMobile ? styles.pillarCardMobile : styles.pillarCard}
+      >
+        <View style={[styles.iconCircle, { backgroundColor: colors.primarySoft }]}>
+          <ShieldCheck size={18} color={colors.primary} />
+        </View>
+        <Text style={styles.pillarTitle}>Domain & RLS Guarded</Text>
+        <Text style={styles.pillarBody}>
+          Verified @{ALLOWED_EMAIL_DOMAIN} Google OAuth & email credentials
+          enforced by PostgreSQL RLS.
+        </Text>
+      </Card>
+
+      <Card
+        variant="soft"
+        padding="lg"
+        style={isMobile ? styles.pillarCardMobile : styles.pillarCard}
+      >
+        <View style={[styles.iconCircle, { backgroundColor: colors.secondarySoft }]}>
+          <Users size={18} color={colors.secondaryDark} />
+        </View>
+        <Text style={styles.pillarTitle}>Instant Workspace Preview</Text>
+        <Text style={styles.pillarBody}>
+          Explore your Coach or Nutritionist workspace in read-only mode while
+          awaiting approval & 100% profile activation.
+        </Text>
+      </Card>
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView
@@ -301,63 +345,50 @@ export function AuthPortalScreen({ initialMode = 'signin' }: AuthPortalScreenPro
         keyboardShouldPersistTaps="handled"
       >
         <View style={[styles.shell, isDesktop && styles.shellDesktop]}>
-          <View style={[styles.brandColumn, isDesktop && styles.brandColumnDesktop]}>
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel="Back to HB+ Pulse homepage"
-              onPress={() => router.push('/')}
-              style={styles.backHomeLink}
-            >
-              <ArrowLeft size={14} color={colors.primary} />
-              <Text style={styles.backHomeText}>Back to HB+ Pulse Overview</Text>
-            </Pressable>
-
-            <BrandLogo size="lg" showTagline />
-
-            <View style={styles.heroCopy}>
-              <Badge label={`@${ALLOWED_EMAIL_DOMAIN} Internal Hub`} tone="cyan" />
-              <Text style={[styles.heroTitle, isMobile && styles.heroTitleMobile]}>
-                Unified Wellness Operations, Built for HB+.
-              </Text>
-              <Text style={styles.heroSubtitle}>
-                One secure cross-platform workspace connecting HB+ administrators,
-                coaches, nutritionists, and operational staff with dynamic role-based
-                access control.
-              </Text>
-            </View>
-
-            <View style={styles.pillarGrid}>
-              <Card
-                variant="soft"
-                padding="lg"
-                style={[styles.pillarCard, isMobile && styles.pillarCardMobile]}
+          {!isDesktop && (
+            <View style={styles.mobileHeaderBar}>
+              <BrandLogo size="sm" showTagline />
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel="Back to HB+ Pulse homepage"
+                onPress={() => router.push('/')}
+                style={styles.backHomeLink}
               >
-                <View style={[styles.iconCircle, { backgroundColor: colors.primarySoft }]}>
-                  <ShieldCheck size={18} color={colors.primary} />
-                </View>
-                <Text style={styles.pillarTitle}>Domain & RLS Guarded</Text>
-                <Text style={styles.pillarBody}>
-                  Verified @{ALLOWED_EMAIL_DOMAIN} Google OAuth & email credentials
-                  enforced by PostgreSQL RLS.
-                </Text>
-              </Card>
-
-              <Card
-                variant="soft"
-                padding="lg"
-                style={[styles.pillarCard, isMobile && styles.pillarCardMobile]}
-              >
-                <View style={[styles.iconCircle, { backgroundColor: colors.secondarySoft }]}>
-                  <Users size={18} color={colors.secondaryDark} />
-                </View>
-                <Text style={styles.pillarTitle}>Instant Workspace Preview</Text>
-                <Text style={styles.pillarBody}>
-                  Explore your Coach or Nutritionist workspace in read-only mode while
-                  awaiting approval & 100% profile activation.
-                </Text>
-              </Card>
+                <ArrowLeft size={14} color={colors.primary} />
+                <Text style={styles.backHomeText}>Home</Text>
+              </Pressable>
             </View>
-          </View>
+          )}
+
+          {isDesktop && (
+            <View style={[styles.brandColumn, styles.brandColumnDesktop]}>
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel="Back to HB+ Pulse homepage"
+                onPress={() => router.push('/')}
+                style={styles.backHomeLink}
+              >
+                <ArrowLeft size={14} color={colors.primary} />
+                <Text style={styles.backHomeText}>Back to HB+ Pulse Overview</Text>
+              </Pressable>
+
+              <BrandLogo size="lg" showTagline />
+
+              <View style={styles.heroCopy}>
+                <Badge label={`@${ALLOWED_EMAIL_DOMAIN} Internal Hub`} tone="cyan" />
+                <Text style={styles.heroTitle}>
+                  Unified Wellness Operations, Built for HB+.
+                </Text>
+                <Text style={styles.heroSubtitle}>
+                  One secure cross-platform workspace connecting HB+ administrators,
+                  coaches, nutritionists, and operational staff with dynamic role-based
+                  access control.
+                </Text>
+              </View>
+
+              {renderPillarCards()}
+            </View>
+          )}
 
           <Card
             variant="elevated"
@@ -527,7 +558,7 @@ export function AuthPortalScreen({ initialMode = 'signin' }: AuthPortalScreenPro
 
                 <Button
                   title="Sign in with Email"
-                  variant="outline"
+                  variant="secondary"
                   size="md"
                   fullWidth
                   loading={isEmailLoading}
@@ -579,8 +610,7 @@ export function AuthPortalScreen({ initialMode = 'signin' }: AuthPortalScreenPro
                       <View
                         style={[
                           styles.passwordWrap,
-                          styles.passwordHalf,
-                          isMobile && styles.fullBasis,
+                          isMobile ? styles.fullBasis : styles.passwordHalf,
                         ]}
                       >
                         <Input
@@ -617,8 +647,7 @@ export function AuthPortalScreen({ initialMode = 'signin' }: AuthPortalScreenPro
                       <View
                         style={[
                           styles.passwordWrap,
-                          styles.passwordHalf,
-                          isMobile && styles.fullBasis,
+                          isMobile ? styles.fullBasis : styles.passwordHalf,
                         ]}
                       >
                         <Input
@@ -656,7 +685,7 @@ export function AuthPortalScreen({ initialMode = 'signin' }: AuthPortalScreenPro
                   name="role"
                   render={({ field: { onChange, value } }) => (
                     <RoleSelectorCards
-                      value={value ?? null}
+                      value={(value as OnboardingRole) ?? null}
                       onChange={onChange}
                       error={signUpForm.formState.errors.role?.message}
                     />
@@ -717,6 +746,12 @@ export function AuthPortalScreen({ initialMode = 'signin' }: AuthPortalScreenPro
               </View>
             </View>
           </Card>
+
+          {!isDesktop && (
+            <View style={styles.mobileBelowWrap}>
+              {renderPillarCards()}
+            </View>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -728,12 +763,26 @@ const styles = StyleSheet.create({
   scrollContent: { flexGrow: 1, padding: spacing.xl, justifyContent: 'center' },
   scrollContentMobile: { padding: spacing.md },
   scrollContentDesktop: { padding: spacing.xxxl },
-  shell: { width: '100%', maxWidth: 1140, alignSelf: 'center', gap: spacing.xxl },
+  shell: { width: '100%', maxWidth: 1140, alignSelf: 'center', gap: spacing.lg },
   shellDesktop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.section,
+  },
+  mobileHeaderBar: {
+    width: '100%',
+    maxWidth: 490,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  mobileBelowWrap: {
+    width: '100%',
+    maxWidth: 490,
+    alignSelf: 'center',
   },
   brandColumn: { gap: spacing.xl },
   brandColumnDesktop: { flex: 1.05 },
@@ -742,6 +791,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 6,
+    minHeight: 36,
     paddingHorizontal: spacing.md,
     paddingVertical: 6,
     borderRadius: radii.pill,
@@ -766,7 +816,7 @@ const styles = StyleSheet.create({
   },
   pillarGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   pillarCard: { flex: 1, minWidth: 210, gap: spacing.xs },
-  pillarCardMobile: { minWidth: 0, flexBasis: '100%' },
+  pillarCardMobile: { width: '100%', gap: spacing.xs },
   iconCircle: {
     width: 36,
     height: 36,
@@ -833,7 +883,7 @@ const styles = StyleSheet.create({
   form: { gap: spacing.md },
   passwordRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   passwordHalf: { flex: 1, minWidth: 185 },
-  fullBasis: { minWidth: 0, flexBasis: '100%' },
+  fullBasis: { width: '100%' },
   passwordWrap: { position: 'relative' },
   eyeButton: { position: 'absolute', right: 12, top: 33, padding: 4 },
   noticeBox: {

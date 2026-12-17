@@ -5,7 +5,7 @@ import {
   CheckSquare,
   LayoutDashboard,
 } from 'lucide-react-native';
-import React from 'react';
+import React, { useId } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Circle, Stop } from 'react-native-svg';
 import { Badge, BrandLogo, Card } from '@/components/common';
@@ -22,6 +22,8 @@ export function FullDashboardPreviewSection({
   onLayoutY,
 }: FullDashboardPreviewSectionProps) {
   const { isDesktop, isMobile } = useResponsive();
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const areaGradId = `areaGrad_${uid}`;
 
   return (
     <RevealBlock
@@ -121,7 +123,7 @@ export function FullDashboardPreviewSection({
 
               {/* Chart + Session Calendar */}
               <View style={styles.midGrid}>
-                <View style={[styles.panelCard, isMobile && styles.panelCardMobile]}>
+                <View style={isMobile ? styles.panelCardMobile : styles.panelCard}>
                   <View style={styles.panelHead}>
                     <Activity size={14} color={colors.primary} />
                     <Text style={styles.panelTitle}>Client Activity Trend</Text>
@@ -130,14 +132,14 @@ export function FullDashboardPreviewSection({
                   <View style={styles.svgChartBox}>
                     <Svg width="100%" height={112} viewBox="0 0 360 110" preserveAspectRatio="none">
                       <Defs>
-                        <LinearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                        <LinearGradient id={areaGradId} x1="0" y1="0" x2="0" y2="1">
                           <Stop offset="0%" stopColor={colors.primary} stopOpacity="0.28" />
                           <Stop offset="100%" stopColor={colors.secondary} stopOpacity="0.02" />
                         </LinearGradient>
                       </Defs>
                       <Path
                         d="M 8 88 C 56 76, 86 64, 128 60 C 172 56, 206 32, 248 36 C 288 40, 322 18, 352 14 L 352 104 L 8 104 Z"
-                        fill="url(#areaGrad)"
+                        fill={`url(#${areaGradId})`}
                       />
                       <Path
                         d="M 8 88 C 56 76, 86 64, 128 60 C 172 56, 206 32, 248 36 C 288 40, 322 18, 352 14"
@@ -152,7 +154,7 @@ export function FullDashboardPreviewSection({
                   </View>
                 </View>
 
-                <View style={[styles.panelCard, isMobile && styles.panelCardMobile]}>
+                <View style={isMobile ? styles.panelCardMobile : styles.panelCard}>
                   <View style={styles.panelHead}>
                     <CalendarDays size={14} color={colors.secondaryDark} />
                     <Text style={styles.panelTitle}>Session Calendar</Text>
@@ -176,7 +178,7 @@ export function FullDashboardPreviewSection({
 
               {/* Task List + Recent Updates */}
               <View style={styles.midGrid}>
-                <View style={[styles.panelCard, isMobile && styles.panelCardMobile]}>
+                <View style={isMobile ? styles.panelCardMobile : styles.panelCard}>
                   <View style={styles.panelHead}>
                     <CheckSquare size={14} color={colors.primary} />
                     <Text style={styles.panelTitle}>Task List</Text>
@@ -194,7 +196,7 @@ export function FullDashboardPreviewSection({
                   </View>
                 </View>
 
-                <View style={[styles.panelCard, isMobile && styles.panelCardMobile]}>
+                <View style={isMobile ? styles.panelCardMobile : styles.panelCard}>
                   <View style={styles.panelHead}>
                     <CheckCircle2 size={14} color={colors.success} />
                     <Text style={styles.panelTitle}>Recent Updates</Text>
@@ -399,8 +401,13 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   panelCardMobile: {
-    minWidth: 0,
-    flexBasis: '100%',
+    width: '100%',
+    backgroundColor: colors.surfaceSoft,
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+    gap: spacing.sm,
   },
   panelHead: {
     flexDirection: 'row',

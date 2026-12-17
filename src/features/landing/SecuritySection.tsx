@@ -72,7 +72,7 @@ export function SecuritySection({ onLayoutY }: SecuritySectionProps) {
                 key={item.id}
                 variant="elevated"
                 padding="xl"
-                style={[styles.secCard, isMobile && styles.secCardMobile]}
+                style={isMobile ? styles.secCardMobile : styles.secCard}
               >
                 <View
                   style={[
@@ -205,8 +205,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   secCardMobile: {
-    minWidth: 0,
-    flexBasis: '100%',
+    width: '100%',
+    gap: spacing.sm,
   },
   secIconWrap: {
     width: 42,

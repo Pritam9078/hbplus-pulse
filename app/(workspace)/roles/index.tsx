@@ -302,7 +302,7 @@ function RolesPermissionsContent() {
             <Pressable
               key={role.id}
               onPress={() => setSelectedRoleId(role.id)}
-              style={{ flex: 1, minWidth: isMobile ? 0 : 210, flexBasis: isMobile ? '100%' : undefined }}
+              style={isMobile ? { width: '100%' } : { flex: 1, minWidth: 210 }}
             >
               <Card
                 variant={active ? 'cyan' : 'elevated'}
@@ -426,8 +426,7 @@ function RolesPermissionsContent() {
                           disabled={locked}
                           onPress={() => handleTogglePermission(perm.id)}
                           style={[
-                            styles.permChip,
-                            isMobile && styles.permChipMobile,
+                            isMobile ? styles.permChipMobile : styles.permChip,
                             enabled && styles.permChipEnabled,
                             locked && styles.permChipLocked,
                           ]}
@@ -514,11 +513,11 @@ const styles = StyleSheet.create({
   roleCardsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   roleCard: { gap: spacing.sm },
   roleCardActive: { borderColor: colors.primary, borderWidth: 1.5 },
-  roleCardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  roleCardTop: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.xs },
   roleTitleWrap: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   roleName: { ...typography.h3, fontSize: 15, color: colors.textPrimary },
   roleDesc: { ...typography.caption, color: colors.textSecondary, minHeight: 32 },
-  roleMetaRow: { flexDirection: 'row', gap: spacing.xs },
+  roleMetaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   assignEmailCard: { gap: spacing.md },
   assignHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   assignEmailRow: {
@@ -528,7 +527,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   matrixCard: { gap: spacing.lg },
-  matrixHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  matrixHeader: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   matrixTitleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
   moduleStack: { gap: spacing.lg },
   moduleGroup: { gap: spacing.sm },
@@ -549,9 +548,16 @@ const styles = StyleSheet.create({
     maxWidth: 340,
   },
   permChipMobile: {
-    minWidth: 0,
-    maxWidth: '100%',
-    flexBasis: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.surfaceSoft,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    width: '100%',
   },
   permChipEnabled: {
     backgroundColor: colors.primarySoft,

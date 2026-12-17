@@ -208,11 +208,9 @@ function ClientsContent() {
                   value={value}
                   onChangeText={onChange}
                   error={errors.fullName?.message}
-                  containerStyle={{
-                    flex: 1,
-                    minWidth: isMobile ? 0 : 200,
-                    flexBasis: isMobile ? '100%' : undefined,
-                  }}
+                  containerStyle={
+                    isMobile ? styles.fullMobile : { flex: 1, minWidth: 200 }
+                  }
                 />
               )}
             />
@@ -226,11 +224,9 @@ function ClientsContent() {
                   value={value}
                   onChangeText={onChange}
                   error={errors.wellnessCategory?.message}
-                  containerStyle={{
-                    flex: 1,
-                    minWidth: isMobile ? 0 : 200,
-                    flexBasis: isMobile ? '100%' : undefined,
-                  }}
+                  containerStyle={
+                    isMobile ? styles.fullMobile : { flex: 1, minWidth: 200 }
+                  }
                 />
               )}
             />
@@ -247,11 +243,9 @@ function ClientsContent() {
                   value={value ?? ''}
                   onChangeText={onChange}
                   error={errors.email?.message}
-                  containerStyle={{
-                    flex: 1,
-                    minWidth: isMobile ? 0 : 200,
-                    flexBasis: isMobile ? '100%' : undefined,
-                  }}
+                  containerStyle={
+                    isMobile ? styles.fullMobile : { flex: 1, minWidth: 200 }
+                  }
                 />
               )}
             />
@@ -264,11 +258,9 @@ function ClientsContent() {
                   placeholder="+91-..."
                   value={value ?? ''}
                   onChangeText={onChange}
-                  containerStyle={{
-                    flex: 1,
-                    minWidth: isMobile ? 0 : 200,
-                    flexBasis: isMobile ? '100%' : undefined,
-                  }}
+                  containerStyle={
+                    isMobile ? styles.fullMobile : { flex: 1, minWidth: 200 }
+                  }
                 />
               )}
             />
@@ -322,7 +314,7 @@ function ClientsContent() {
             return (
               <Card key={client.id} variant="elevated" padding={isMobile ? 'md' : 'lg'} style={styles.itemCard}>
                 <View style={styles.itemTop}>
-                  <View style={[styles.itemInfo, isMobile && styles.fullMobile]}>
+                  <View style={isMobile ? styles.fullMobile : styles.itemInfo}>
                     <View style={styles.nameRow}>
                       <Text style={styles.clientName}>{client.full_name}</Text>
                       <Badge label={client.client_code} tone="cyan" />
@@ -469,7 +461,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   itemInfo: { flex: 1, minWidth: 220, gap: 3 },
-  fullMobile: { minWidth: 0, flexBasis: '100%' },
+  fullMobile: { width: '100%', gap: 3 },
   nameRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
   clientName: { ...typography.h3, color: colors.textPrimary },
   meta: { ...typography.caption, color: colors.textSecondary },
@@ -484,8 +476,10 @@ const styles = StyleSheet.create({
   assignLabel: { ...typography.caption, fontFamily: fontFamilies.heading, color: colors.textHeading },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   chip: {
+    minHeight: 36,
+    justifyContent: 'center',
     paddingHorizontal: spacing.md,
-    paddingVertical: 6,
+    paddingVertical: 8,
     borderRadius: radii.pill,
     backgroundColor: colors.surfaceSoft,
     borderWidth: 1,

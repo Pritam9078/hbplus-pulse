@@ -60,7 +60,7 @@ export default function NotificationsScreen() {
       contentContainerStyle={[styles.container, isMobile && styles.containerMobile]}
     >
       <View style={styles.headerRow}>
-        <View>
+        <View style={isMobile ? { width: '100%' } : { flex: 1, minWidth: 240 }}>
           <Text style={styles.title}>Notifications</Text>
           <Text style={styles.subtitle}>Account approvals, role updates, and operational alerts.</Text>
         </View>
@@ -84,7 +84,7 @@ export default function NotificationsScreen() {
       ) : (
         <View style={styles.list}>
           {items.map((n) => (
-            <Card key={n.id} variant={n.is_read ? 'elevated' : 'cyan'} padding="lg" style={styles.card}>
+            <Card key={n.id} variant={n.is_read ? 'elevated' : 'cyan'} padding={isMobile ? 'md' : 'lg'} style={styles.card}>
               <View style={styles.rowBetween}>
                 <Text style={styles.itemTitle}>{n.title}</Text>
                 <Badge label={n.is_read ? 'Read' : 'Unread'} tone={n.is_read ? 'neutral' : 'primary'} />
@@ -120,8 +120,8 @@ const styles = StyleSheet.create({
   subtitle: { ...typography.body, color: colors.textSecondary },
   list: { gap: spacing.md },
   card: { gap: spacing.xs },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
-  itemTitle: { ...typography.h3, color: colors.textPrimary },
+  rowBetween: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
+  itemTitle: { ...typography.h3, color: colors.textPrimary, flex: 1, minWidth: 180 },
   body: { ...typography.body, color: colors.textSecondary },
   meta: { ...typography.caption, color: colors.textMuted },
 });

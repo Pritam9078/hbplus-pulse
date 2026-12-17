@@ -417,11 +417,9 @@ function TeamManagementContent() {
                   value={value}
                   onChangeText={onChange}
                   error={errors.fullName?.message}
-                  containerStyle={{
-                    flex: 1,
-                    minWidth: isMobile ? 0 : 220,
-                    flexBasis: isMobile ? '100%' : undefined,
-                  }}
+                  containerStyle={
+                    isMobile ? styles.fullBasis : { flex: 1, minWidth: 220 }
+                  }
                 />
               )}
             />
@@ -436,11 +434,9 @@ function TeamManagementContent() {
                   value={value}
                   onChangeText={onChange}
                   error={errors.email?.message}
-                  containerStyle={{
-                    flex: 1,
-                    minWidth: isMobile ? 0 : 220,
-                    flexBasis: isMobile ? '100%' : undefined,
-                  }}
+                  containerStyle={
+                    isMobile ? styles.fullBasis : { flex: 1, minWidth: 220 }
+                  }
                 />
               )}
             />
@@ -596,9 +592,9 @@ function TeamManagementContent() {
             const permsOpen = expandedPermsId === member.id;
 
             return (
-              <Card key={member.id} variant="elevated" padding="lg" style={styles.memberCard}>
+              <Card key={member.id} variant="elevated" padding={isMobile ? 'md' : 'lg'} style={styles.memberCard}>
                 <View style={styles.memberTop}>
-                  <View style={{ flex: 1, gap: 4 }}>
+                  <View style={isMobile ? styles.fullBasis : styles.memberInfoCol}>
                     <View style={styles.nameRow}>
                       <Text style={styles.memberName}>{member.full_name}</Text>
                       <Badge
@@ -879,8 +875,10 @@ const styles = StyleSheet.create({
   },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   selectChip: {
+    minHeight: 36,
+    justifyContent: 'center',
     paddingHorizontal: spacing.md,
-    paddingVertical: 6,
+    paddingVertical: 8,
     borderRadius: radii.pill,
     backgroundColor: colors.surfaceSoft,
     borderWidth: 1,
@@ -891,8 +889,10 @@ const styles = StyleSheet.create({
   selectChipTextActive: { color: colors.textOnPrimary },
   filterCard: { gap: spacing.md },
   filterChip: {
+    minHeight: 36,
+    justifyContent: 'center',
     paddingHorizontal: spacing.md,
-    paddingVertical: 6,
+    paddingVertical: 8,
     borderRadius: radii.pill,
     backgroundColor: colors.surfaceSoft,
   },
@@ -914,6 +914,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.md,
   },
+  memberInfoCol: { flex: 1, minWidth: 220, gap: 4 },
+  fullBasis: { width: '100%', gap: 4 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexWrap: 'wrap' },
   memberName: { ...typography.h3, color: colors.textPrimary },
   memberEmail: { ...typography.bodyMedium, color: colors.primary },
@@ -947,8 +949,10 @@ const styles = StyleSheet.create({
   },
   actionLabel: { ...typography.caption, color: colors.textSecondary, marginRight: spacing.xs },
   miniChip: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
+    minHeight: 34,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
     borderRadius: radii.pill,
     backgroundColor: colors.surfaceSoft,
     borderWidth: 1,

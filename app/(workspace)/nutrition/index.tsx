@@ -30,6 +30,7 @@ function NutritionPlansContent() {
   const [title, setTitle] = useState('');
   const [calories, setCalories] = useState('2100');
   const [macros, setMacros] = useState('40% Carbs • 30% Protein • 30% Fats');
+  const [feedback, setFeedback] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!supabase) {
@@ -40,6 +41,7 @@ function NutritionPlansContent() {
       supabase.from('nutrition_plans').select('*, clients(full_name)').order('created_at', { ascending: false }),
       supabase.from('clients').select('id, full_name').eq('status', 'active'),
     ]);
+    if (planRes.error) setFeedback(planRes.error.message);
     setPlans((planRes.data ?? []) as PlanRow[]);
     const cList = (cliRes.data ?? []) as Array<{ id: string; full_name: string }>;
     setClients(cList);
@@ -52,8 +54,13 @@ function NutritionPlansContent() {
   }, [load]);
 
   const handleCreate = async () => {
-    if (!supabase || !profile || !clientId || !title.trim()) return;
-    await supabase.from('nutrition_plans').insert({
+    if (!supabase || !profile) return;
+    if (!clientId || !title.trim()) {
+      setFeedback('Select a client and enter a nutrition plan title.');
+      return;
+    }
+    setFeedback(null);
+    const { error } = await supabase.from('nutrition_plans').insert({
       client_id: clientId,
       nutritionist_profile_id: profile.id,
       title: title.trim(),
@@ -61,6 +68,10 @@ function NutritionPlansContent() {
       macros_summary: macros.trim() || null,
       status: 'active',
     });
+    if (error) {
+      setFeedback(error.message);
+      return;
+    }
     setTitle('');
     setShowAdd(false);
     load();
@@ -74,7 +85,7 @@ function NutritionPlansContent() {
       contentContainerStyle={[styles.container, isMobile && styles.containerMobile]}
     >
       <View style={styles.headerRow}>
-        <View>
+        <View style={isMobile ? { width: '100%' } : { flex: 1, minWidth: 240 }}>
           <Text style={styles.title}>Nutrition Plans</Text>
           <Text style={styles.subtitle}>Manage client meal protocols, macros, and consultations.</Text>
         </View>
@@ -88,8 +99,14 @@ function NutritionPlansContent() {
         </PermissionGate>
       </View>
 
+      {feedback && (
+        <Card variant="blush" padding="md">
+          <Text style={{ ...typography.bodyMedium, color: colors.danger }}>{feedback}</Text>
+        </Card>
+      )}
+
       {showAdd && (
-        <Card variant="elevated" padding="xl" style={styles.formCard}>
+        <Card variant="elevated" padding={isMobile ? 'lg' : 'xl'} style={styles.formCard}>
           <View style={styles.chipRow}>
             {clients.map((c) => (
               <Pressable
@@ -116,7 +133,7 @@ function NutritionPlansContent() {
       ) : (
         <View style={styles.list}>
           {plans.map((p) => (
-            <Card key={p.id} variant="elevated" padding="lg" style={styles.itemCard}>
+            <Card key={p.id} variant="elevated" padding={isMobile ? 'md' : 'lg'} style={styles.itemCard}>
               <View style={styles.rowBetween}>
                 <Text style={styles.name}>{p.title}</Text>
                 <Badge label={p.status} tone="blush" />
@@ -157,13 +174,13 @@ const styles = StyleSheet.create({
   subtitle: { ...typography.body, color: colors.textSecondary },
   formCard: { gap: spacing.md },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  chip: { paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radii.pill, backgroundColor: colors.surfaceSoft, borderWidth: 1, borderColor: colors.borderSubtle },
+  chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.md, paddingVertical: 8, borderRadius: radii.pill, backgroundColor: colors.surfaceSoft, borderWidth: 1, borderColor: colors.borderSubtle },
   chipActive: { backgroundColor: colors.secondarySoft, borderColor: colors.primary },
   chipText: { ...typography.caption, color: colors.textPrimary },
   list: { gap: spacing.md },
   itemCard: { gap: spacing.xs },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
-  name: { ...typography.h3, color: colors.textPrimary },
+  name: { ...typography.h3, color: colors.textPrimary, flexShrink: 1 },
   meta: { ...typography.caption, color: colors.textSecondary },
   notes: { ...typography.body, fontSize: 13, color: colors.textPrimary },
 });

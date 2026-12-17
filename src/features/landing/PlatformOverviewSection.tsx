@@ -71,9 +71,8 @@ export function PlatformOverviewSection({ onLayoutY }: PlatformOverviewSectionPr
                 onHoverIn={() => setHoveredId(item.id)}
                 onHoverOut={() => setHoveredId(null)}
                 style={[
-                  styles.cardSlot,
-                  isTablet && styles.cardSlotTablet,
-                  isMobile && styles.cardSlotMobile,
+                  isMobile ? styles.cardSlotMobile : styles.cardSlot,
+                  !isMobile && isTablet && styles.cardSlotTablet,
                   webHoverTransitionStyle(),
                   isHovered && styles.cardSlotHovered,
                 ]}
@@ -161,8 +160,8 @@ const styles = StyleSheet.create({
     minWidth: 280,
   },
   cardSlotMobile: {
-    minWidth: 0,
-    flexBasis: '100%',
+    width: '100%',
+    borderRadius: radii.card,
   },
   cardSlotHovered: {
     transform: [{ translateY: -3 }],

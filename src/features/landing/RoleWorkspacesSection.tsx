@@ -47,7 +47,7 @@ export function RoleWorkspacesSection({ onLayoutY }: RoleWorkspacesSectionProps)
                 key={role.id}
                 variant="elevated"
                 padding={isMobile ? 'lg' : 'xxl'}
-                style={[styles.roleCard, isMobile && styles.roleCardMobile]}
+                style={isMobile ? styles.roleCardMobile : styles.roleCard}
               >
                 <View style={styles.roleTop}>
                   <View
@@ -228,8 +228,8 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   roleCardMobile: {
-    minWidth: 0,
-    flexBasis: '100%',
+    width: '100%',
+    gap: spacing.lg,
   },
   roleTop: {
     flexDirection: 'row',

@@ -27,6 +27,7 @@ function FollowUpsContent() {
   const [clientId, setClientId] = useState('');
   const [dueDate, setDueDate] = useState(new Date().toISOString().slice(0, 10));
   const [notes, setNotes] = useState('');
+  const [feedback, setFeedback] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!supabase) {
@@ -37,6 +38,7 @@ function FollowUpsContent() {
       supabase.from('follow_ups').select('*, clients(full_name)').order('due_date', { ascending: true }),
       supabase.from('clients').select('id, full_name').eq('status', 'active'),
     ]);
+    if (fuRes.error) setFeedback(fuRes.error.message);
     setItems((fuRes.data ?? []) as FollowUpRow[]);
     const cList = (cliRes.data ?? []) as Array<{ id: string; full_name: string }>;
     setClients(cList);
@@ -49,8 +51,13 @@ function FollowUpsContent() {
   }, [load]);
 
   const handleCreate = async () => {
-    if (!supabase || !profile || !clientId) return;
-    await supabase.from('follow_ups').insert({
+    if (!supabase || !profile) return;
+    if (!clientId) {
+      setFeedback('Please select an active client first.');
+      return;
+    }
+    setFeedback(null);
+    const { error } = await supabase.from('follow_ups').insert({
       client_id: clientId,
       assigned_to: profile.id,
       due_date: dueDate,
@@ -58,6 +65,10 @@ function FollowUpsContent() {
       notes: notes.trim() || null,
       created_by: profile.id,
     });
+    if (error) {
+      setFeedback(error.message);
+      return;
+    }
     setNotes('');
     setShowAdd(false);
     load();
@@ -65,7 +76,12 @@ function FollowUpsContent() {
 
   const handleComplete = async (id: string) => {
     if (!supabase) return;
-    await supabase.from('follow_ups').update({ status: 'completed' }).eq('id', id);
+    setFeedback(null);
+    const { error } = await supabase.from('follow_ups').update({ status: 'completed' }).eq('id', id);
+    if (error) {
+      setFeedback(error.message);
+      return;
+    }
     load();
   };
 
@@ -77,7 +93,7 @@ function FollowUpsContent() {
       contentContainerStyle={[styles.container, isMobile && styles.containerMobile]}
     >
       <View style={styles.headerRow}>
-        <View>
+        <View style={isMobile ? { width: '100%' } : { flex: 1, minWidth: 240 }}>
           <Text style={styles.title}>Client Follow-ups</Text>
           <Text style={styles.subtitle}>Track pending check-ins and post-session follow-ups.</Text>
         </View>
@@ -90,6 +106,12 @@ function FollowUpsContent() {
           />
         </PermissionGate>
       </View>
+
+      {feedback && (
+        <Card variant="blush" padding="md">
+          <Text style={{ ...typography.bodyMedium, color: colors.danger }}>{feedback}</Text>
+        </Card>
+      )}
 
       {showAdd && (
         <Card variant="elevated" padding="xl" style={styles.formCard}>
@@ -118,9 +140,9 @@ function FollowUpsContent() {
       ) : (
         <View style={styles.list}>
           {items.map((f) => (
-            <Card key={f.id} variant="elevated" padding="lg" style={styles.itemCard}>
+            <Card key={f.id} variant="elevated" padding={isMobile ? 'md' : 'lg'} style={styles.itemCard}>
               <View style={styles.rowBetween}>
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, minWidth: 160 }}>
                   <Text style={styles.name}>{f.clients?.full_name ?? 'Client'}</Text>
                   <Text style={styles.meta}>Due {f.due_date}</Text>
                 </View>
@@ -172,12 +194,12 @@ const styles = StyleSheet.create({
   subtitle: { ...typography.body, color: colors.textSecondary },
   formCard: { gap: spacing.md },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  chip: { paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radii.pill, backgroundColor: colors.surfaceSoft, borderWidth: 1, borderColor: colors.borderSubtle },
+  chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.md, paddingVertical: 8, borderRadius: radii.pill, backgroundColor: colors.surfaceSoft, borderWidth: 1, borderColor: colors.borderSubtle },
   chipActive: { backgroundColor: colors.secondarySoft, borderColor: colors.primary },
   chipText: { ...typography.caption, color: colors.textPrimary },
   list: { gap: spacing.md },
   itemCard: { gap: spacing.sm },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
+  rowBetween: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   name: { ...typography.h3, color: colors.textPrimary },
   meta: { ...typography.caption, color: colors.textSecondary },
   notes: { ...typography.body, fontSize: 13, color: colors.textPrimary },

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { ArrowRight, CheckCircle2, X } from 'lucide-react-native';
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { BrandLogo, Button, Card } from '@/components/common';
@@ -19,6 +19,8 @@ interface CtaFooterSectionProps {
 
 export function CtaFooterSection({ onNavigateSection }: CtaFooterSectionProps) {
   const { isMobile } = useResponsive();
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const ctaGradId = `hbCtaGrad_${uid}`;
   const [policyModal, setPolicyModal] = useState<'privacy' | 'terms' | null>(null);
 
   const activePolicy = policyModal ? POLICY_SUMMARIES[policyModal] : null;
@@ -31,13 +33,13 @@ export function CtaFooterSection({ onNavigateSection }: CtaFooterSectionProps) {
           <View style={styles.ctaGradientBg} pointerEvents="none">
             <Svg width="100%" height="100%" viewBox="0 0 1200 360" preserveAspectRatio="none">
               <Defs>
-                <LinearGradient id="hbCtaGrad" x1="0" y1="0" x2="1" y2="1">
+                <LinearGradient id={ctaGradId} x1="0" y1="0" x2="1" y2="1">
                   <Stop offset="0%" stopColor="#5D55C6" />
                   <Stop offset="55%" stopColor="#7165D8" />
                   <Stop offset="100%" stopColor="#4BC7D8" />
                 </LinearGradient>
               </Defs>
-              <Rect width="1200" height="360" fill="url(#hbCtaGrad)" />
+              <Rect width="1200" height="360" fill={`url(#${ctaGradId})`} />
             </Svg>
           </View>
 
@@ -75,7 +77,7 @@ export function CtaFooterSection({ onNavigateSection }: CtaFooterSectionProps) {
       <View style={[styles.footerOuter, isMobile && styles.footerOuterMobile]}>
         <View style={styles.footerContainer}>
           <View style={styles.footerTop}>
-            <View style={[styles.footerBrandCol, isMobile && styles.fullBasis]}>
+            <View style={isMobile ? styles.fullBasis : styles.footerBrandCol}>
               <BrandLogo size="md" showTagline />
               <Text style={styles.footerDesc}>
                 Unified internal wellness operations hub for HB+ coaches,
@@ -288,8 +290,8 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   fullBasis: {
-    minWidth: 0,
-    flexBasis: '100%',
+    width: '100%',
+    gap: spacing.md,
   },
   footerDesc: {
     ...typography.body,

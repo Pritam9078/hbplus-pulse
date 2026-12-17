@@ -45,7 +45,7 @@ export function WorkflowTimelineSection({ onLayoutY }: WorkflowTimelineSectionPr
                   key={item.step}
                   variant="elevated"
                   padding="xl"
-                  style={[styles.stepCard, isMobile && styles.stepCardMobile]}
+                  style={isMobile ? styles.stepCardMobile : styles.stepCard}
                 >
                   <View style={styles.stepTop}>
                     <View style={styles.stepBadge}>
@@ -143,8 +143,8 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   stepCardMobile: {
-    minWidth: 0,
-    flexBasis: '100%',
+    width: '100%',
+    gap: spacing.md,
   },
   stepTop: {
     flexDirection: 'row',

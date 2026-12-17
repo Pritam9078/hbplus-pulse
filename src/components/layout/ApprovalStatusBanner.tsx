@@ -40,7 +40,7 @@ export function ApprovalStatusBanner() {
         isPendingApproval ? styles.bannerPending : styles.bannerApproved,
       ]}
     >
-      <View style={[styles.left, isMobile && styles.leftMobile]}>
+      <View style={isMobile ? styles.leftMobile : styles.left}>
         <View style={styles.topMeta}>
           <View style={styles.iconRow}>
             {isPendingApproval ? (
@@ -127,8 +127,8 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   leftMobile: {
-    minWidth: 0,
-    flexBasis: '100%',
+    width: '100%',
+    gap: spacing.xs,
   },
   topMeta: {
     flexDirection: 'row',

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { MailCheck, RefreshCw } from 'lucide-react-native';
 import React, { useState } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Badge, BrandLogo, Button, Card } from '@/components/common';
 import { AUTH_MESSAGES } from '@/constants/app';
@@ -42,7 +42,10 @@ export default function VerifyEmailScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={[styles.center, isMobile && styles.centerMobile]}>
+      <ScrollView
+        contentContainerStyle={[styles.center, isMobile && styles.centerMobile]}
+        showsVerticalScrollIndicator={false}
+      >
         <BrandLogo size="md" />
         <Card variant="elevated" padding={isMobile ? 'lg' : 'xxl'} style={styles.card}>
           <View style={styles.iconWrap}>
@@ -70,7 +73,7 @@ export default function VerifyEmailScreen() {
             onPress={handleBack}
           />
         </Card>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -78,7 +81,7 @@ export default function VerifyEmailScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.canvas },
   center: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.xl,

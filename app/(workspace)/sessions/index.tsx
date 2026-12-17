@@ -198,11 +198,9 @@ function SessionsContent() {
               label="Date (YYYY-MM-DD)"
               value={sessionDate}
               onChangeText={setSessionDate}
-              containerStyle={{
-                flex: 1,
-                minWidth: isMobile ? 0 : 160,
-                flexBasis: isMobile ? '100%' : undefined,
-              }}
+              containerStyle={
+                isMobile ? { width: '100%' } : { flex: 1, minWidth: 160 }
+              }
             />
             <Input
               label="Start Time"
@@ -245,9 +243,9 @@ function SessionsContent() {
       ) : (
         <View style={styles.list}>
           {filtered.map((s) => (
-            <Card key={s.id} variant="elevated" padding="lg" style={styles.itemCard}>
+            <Card key={s.id} variant="elevated" padding={isMobile ? 'md' : 'lg'} style={styles.itemCard}>
               <View style={styles.rowBetween}>
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, minWidth: isMobile ? 160 : 220 }}>
                   <Text style={styles.name}>
                     {s.clients?.full_name ?? 'Client'} • {s.category.replace('_', ' ')}
                   </Text>
@@ -331,7 +329,7 @@ const styles = StyleSheet.create({
   sectionTitle: { ...typography.h3, color: colors.textPrimary },
   label: { ...typography.caption, fontFamily: fontFamilies.heading, color: colors.textHeading },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  chip: { paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radii.pill, backgroundColor: colors.surfaceSoft, borderWidth: 1, borderColor: colors.borderSubtle },
+  chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.md, paddingVertical: 8, borderRadius: radii.pill, backgroundColor: colors.surfaceSoft, borderWidth: 1, borderColor: colors.borderSubtle },
   chipActive: { backgroundColor: colors.secondarySoft, borderColor: colors.primary },
   chipText: { ...typography.caption, color: colors.textPrimary, textTransform: 'capitalize' },
   rowWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },

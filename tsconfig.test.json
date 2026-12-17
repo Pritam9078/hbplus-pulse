@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "module": "commonjs",
+    "ignoreDeprecations": "6.0",
+    "outDir": ".test-dist",
+    "rootDir": "src"
+  },
+  "include": [
+    "expo-env.d.ts",
+    "src/constants/app.ts",
+    "src/utils/domain.ts",
+    "src/features/rbac/permissions.ts",
+    "src/__tests__/authRbac.test.ts"
+  ]
+}

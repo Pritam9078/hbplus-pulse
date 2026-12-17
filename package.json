@@ -42,7 +42,9 @@
     "web": "expo start --web",
     "build:web": "expo export -p web",
     "serve:web": "node scripts/serve-web.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "tsc --noEmit && npx expo config --type public > /dev/null",
+    "test": "rm -rf .test-dist && npx tsc -p tsconfig.test.json && node -e \"require('./.test-dist/__tests__/authRbac.test.js').runAuthRbacUnitTests()\" && rm -rf .test-dist"
   },
   "private": true
 }

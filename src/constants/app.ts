@@ -6,7 +6,7 @@ export const ALLOWED_EMAIL_DOMAIN =
 
 export const AUTH_MESSAGES = {
   DOMAIN_RESTRICTED:
-    'Access restricted. Please login using your official HB+ email address.',
+    'Access restricted. Please login using your official domain email.',
   ACCESS_PENDING:
     'Your account is awaiting Admin approval. You can explore your workspace, but actions and editing features will become available after your account is approved and your profile is completed.',
   BANNER_PENDING_APPROVAL:

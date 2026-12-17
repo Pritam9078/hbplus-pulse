@@ -34,7 +34,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, BrandLogo } from '@/components/common';
 import { ApprovalStatusBanner } from '@/components/layout/ApprovalStatusBanner';
 import { RoleBadge } from '@/features/rbac/components';
@@ -83,7 +83,8 @@ interface WorkspaceShellProps {
 }
 
 export function WorkspaceShell({ children }: WorkspaceShellProps) {
-  const { isDesktop, isMobile } = useResponsive();
+  const { width, isDesktop, isTablet, isMobile } = useResponsive();
+  const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const { profile, roles, permissions } = useAuthStore();
   const {
@@ -94,6 +95,7 @@ export function WorkspaceShell({ children }: WorkspaceShellProps) {
     unreadNotifications,
   } = useUiStore();
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
   const authUser = useMemo(
     () => (profile ? { profile, roles, permissions } : null),
@@ -120,6 +122,19 @@ export function WorkspaceShell({ children }: WorkspaceShellProps) {
   }, [visibleNavItems]);
 
   const activeNav = visibleNavItems.find((item) => isPathActive(pathname, item.href));
+
+  const mobileBottomTabs = useMemo(() => {
+    const priorityIds = ['dashboard', 'sessions', 'clients', 'tasks', 'profile-completion', 'team', 'settings'];
+    const picked: NavItemConfig[] = [];
+    for (const id of priorityIds) {
+      const match = visibleNavItems.find((item) => item.id === id);
+      if (match && !picked.some((p) => p.id === match.id)) {
+        picked.push(match);
+      }
+      if (picked.length === 3) break;
+    }
+    return picked;
+  }, [visibleNavItems]);
 
   const handleNavigate = (href: string) => {
     setMobileDrawerOpen(false);
@@ -211,7 +226,12 @@ export function WorkspaceShell({ children }: WorkspaceShellProps) {
         ))}
       </ScrollView>
 
-      <View style={styles.sidebarFooter}>
+      <View
+        style={[
+          styles.sidebarFooter,
+          !isDesktop && insets.bottom > 0 && { paddingBottom: insets.bottom },
+        ]}
+      >
         {!collapsed && profile && (
           <View style={styles.userMiniCard}>
             <Avatar name={profile.full_name} uri={profile.avatar_url} size={34} />
@@ -284,17 +304,27 @@ export function WorkspaceShell({ children }: WorkspaceShellProps) {
             </View>
 
             <View style={styles.topBarRight}>
-              {isDesktop && (
-                <View style={styles.searchBox}>
+              {(isDesktop || isTablet) && (
+                <View style={[styles.searchBox, isTablet && styles.searchBoxTablet]}>
                   <Search size={15} color={colors.textMuted} />
                   <TextInput
-                    placeholder="Search modules, clients, tasks..."
+                    placeholder={isTablet ? 'Search...' : 'Search modules, clients, tasks...'}
                     placeholderTextColor={colors.textMuted}
                     value={globalSearch}
                     onChangeText={setGlobalSearch}
                     style={styles.searchInput}
                   />
                 </View>
+              )}
+
+              {isMobile && (
+                <Pressable
+                  accessibilityLabel={mobileSearchOpen ? 'Close search' : 'Search workspace'}
+                  onPress={() => setMobileSearchOpen((s) => !s)}
+                  style={[styles.iconActionBtn, mobileSearchOpen && styles.iconActionBtnActive]}
+                >
+                  <Search size={18} color={mobileSearchOpen ? colors.primary : colors.textHeading} />
+                </Pressable>
               )}
 
               <Pressable
@@ -335,15 +365,100 @@ export function WorkspaceShell({ children }: WorkspaceShellProps) {
             </View>
           </View>
 
+          {/* Expandable Mobile Search Bar */}
+          {isMobile && mobileSearchOpen && (
+            <View style={styles.mobileSearchBar}>
+              <View style={styles.mobileSearchInputWrap}>
+                <Search size={15} color={colors.textMuted} />
+                <TextInput
+                  placeholder="Search clients, tasks, sessions..."
+                  placeholderTextColor={colors.textMuted}
+                  value={globalSearch}
+                  onChangeText={setGlobalSearch}
+                  style={styles.searchInput}
+                  autoFocus
+                />
+                {globalSearch.length > 0 && (
+                  <Pressable onPress={() => setGlobalSearch('')} style={styles.clearSearchBtn}>
+                    <X size={14} color={colors.textSecondary} />
+                  </Pressable>
+                )}
+              </View>
+            </View>
+          )}
+
           {/* Persistent Onboarding & Approval Status Banner */}
           <ApprovalStatusBanner />
 
           {/* Active Route Content */}
           <View style={styles.contentArea}>{children}</View>
+
+          {/* Dedicated Mobile Bottom Quick-Navigation Bar */}
+          {isMobile && (
+            <View
+              style={[
+                styles.bottomTabBar,
+                { paddingBottom: Math.max(spacing.sm, insets.bottom) },
+              ]}
+            >
+              {mobileBottomTabs.map((item) => {
+                const Icon = ICONS[item.iconName];
+                const active = isPathActive(pathname, item.href);
+                const shortLabel =
+                  item.id === 'profile-completion'
+                    ? 'Profile'
+                    : item.label.split(' ')[0];
+                return (
+                  <Pressable
+                    key={item.id}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                    onPress={() => handleNavigate(item.href)}
+                    style={[styles.bottomTabItem, active && styles.bottomTabItemActive]}
+                  >
+                    <Icon
+                      size={18}
+                      color={active ? colors.primary : colors.textSecondary}
+                    />
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.bottomTabLabel,
+                        active && styles.bottomTabLabelActive,
+                      ]}
+                    >
+                      {shortLabel}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open all navigation modules"
+                onPress={() => setMobileDrawerOpen(true)}
+                style={[styles.bottomTabItem, mobileDrawerOpen && styles.bottomTabItemActive]}
+              >
+                <Menu
+                  size={18}
+                  color={mobileDrawerOpen ? colors.primary : colors.textSecondary}
+                />
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.bottomTabLabel,
+                    mobileDrawerOpen && styles.bottomTabLabelActive,
+                  ]}
+                >
+                  Menu
+                </Text>
+              </Pressable>
+            </View>
+          )}
         </View>
       </View>
 
-      {/* Mobile Slide-Over Navigation Drawer */}
+      {/* Mobile & Tablet Slide-Over Navigation Drawer */}
       {!isDesktop && (
         <Modal
           visible={mobileDrawerOpen}
@@ -352,7 +467,14 @@ export function WorkspaceShell({ children }: WorkspaceShellProps) {
           onRequestClose={() => setMobileDrawerOpen(false)}
         >
           <View style={styles.drawerBackdrop}>
-            <View style={styles.drawerPanel}>{renderSidebarContent(false)}</View>
+            <View
+              style={[
+                styles.drawerPanel,
+                { width: Math.min(296, Math.round(width * 0.84)) },
+              ]}
+            >
+              {renderSidebarContent(false)}
+            </View>
             <Pressable
               style={styles.drawerDismiss}
               onPress={() => setMobileDrawerOpen(false)}
@@ -432,6 +554,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
+    minHeight: 44,
     paddingVertical: 10,
     paddingHorizontal: spacing.md,
     borderRadius: radii.md,
@@ -473,7 +596,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.divider,
     paddingTop: spacing.md,
-    paddingBottom: spacing.xxxl,
     gap: spacing.sm,
   },
   userMiniCard: {
@@ -542,8 +664,8 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   menuBtn: {
-    width: 38,
-    height: 38,
+    width: 42,
+    height: 42,
     borderRadius: radii.md,
     backgroundColor: colors.surfaceSoft,
     alignItems: 'center',
@@ -578,8 +700,12 @@ const styles = StyleSheet.create({
     height: 38,
     width: 240,
   },
+  searchBoxTablet: {
+    width: 190,
+  },
   searchInput: {
     flex: 1,
+    minWidth: 0,
     fontFamily: fontFamilies.body,
     fontSize: 13,
     color: colors.textPrimary,
@@ -588,13 +714,37 @@ const styles = StyleSheet.create({
       : {}),
   },
   iconActionBtn: {
-    width: 38,
-    height: 38,
+    width: 40,
+    height: 40,
     borderRadius: radii.pill,
     backgroundColor: colors.surfaceSoft,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
+  },
+  iconActionBtnActive: {
+    backgroundColor: colors.primarySoft,
+  },
+  mobileSearchBar: {
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderSubtle,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  mobileSearchInputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.surfaceSoft,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    height: 40,
+  },
+  clearSearchBtn: {
+    padding: 4,
   },
   bellBadge: {
     position: 'absolute',
@@ -641,6 +791,38 @@ const styles = StyleSheet.create({
   contentArea: {
     flex: 1,
     backgroundColor: colors.canvas,
+  },
+  bottomTabBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.borderSubtle,
+    paddingTop: spacing.xs,
+    paddingHorizontal: spacing.xs,
+    ...shadows.soft,
+  },
+  bottomTabItem: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 48,
+    paddingVertical: 6,
+    borderRadius: radii.md,
+    gap: 3,
+  },
+  bottomTabItemActive: {
+    backgroundColor: colors.primarySoft,
+  },
+  bottomTabLabel: {
+    fontFamily: fontFamilies.bodyMedium,
+    fontSize: 11,
+    color: colors.textSecondary,
+  },
+  bottomTabLabelActive: {
+    fontFamily: fontFamilies.headingBold,
+    color: colors.primary,
   },
   drawerBackdrop: {
     flex: 1,

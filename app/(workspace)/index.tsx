@@ -231,7 +231,7 @@ export default function UnifiedDashboardScreen() {
       {/* Welcome Banner */}
       <Card variant="elevated" padding={isMobile ? 'lg' : 'xl'} style={styles.welcomeCard}>
         <View style={styles.welcomeRow}>
-          <View style={[styles.welcomeCopy, isMobile && styles.fullMobile]}>
+          <View style={isMobile ? styles.fullMobile : styles.welcomeCopy}>
             <View style={styles.roleRow}>
               {roles.map((role) => (
                 <RoleBadge key={role.id} slug={role.slug} name={role.name} />
@@ -247,7 +247,7 @@ export default function UnifiedDashboardScreen() {
             </Text>
           </View>
 
-          <View style={[styles.quickActions, isMobile && styles.fullMobile]}>
+          <View style={isMobile ? styles.fullQuickActions : styles.quickActions}>
             <PermissionGate permission={PERMISSIONS.USERS_APPROVE} mode="write">
               <Button
                 title={
@@ -351,7 +351,7 @@ export default function UnifiedDashboardScreen() {
           <Card
             variant="elevated"
             padding={isMobile ? 'lg' : 'xl'}
-            style={[styles.panelCard, isMobile && styles.fullMobile]}
+            style={isMobile ? styles.panelCardMobile : styles.panelCard}
           >
             <View style={styles.panelHeader}>
               <View style={styles.panelTitleRow}>
@@ -392,7 +392,7 @@ export default function UnifiedDashboardScreen() {
           <Card
             variant="elevated"
             padding={isMobile ? 'lg' : 'xl'}
-            style={[styles.panelCard, isMobile && styles.fullMobile]}
+            style={isMobile ? styles.panelCardMobile : styles.panelCard}
           >
             <View style={styles.panelHeader}>
               <View style={styles.panelTitleRow}>
@@ -515,7 +515,7 @@ export default function UnifiedDashboardScreen() {
 
       <PermissionGate permission={PERMISSIONS.ROLES_READ}>
         <Card variant="cyan" padding="lg" style={styles.rbacBanner}>
-          <View style={[styles.rbacBannerLeft, isMobile && styles.fullMobile]}>
+          <View style={isMobile ? styles.fullRbacLeft : styles.rbacBannerLeft}>
             <Shield size={20} color={colors.textOnSecondary} />
             <View style={{ flex: 1 }}>
               <Text style={styles.rbacBannerTitle}>
@@ -531,6 +531,7 @@ export default function UnifiedDashboardScreen() {
             title="Open Roles & Permissions"
             variant="primary"
             size="sm"
+            fullWidth={isMobile}
             onPress={() => router.push('/(workspace)/roles')}
           />
         </Card>
@@ -556,8 +557,24 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   fullMobile: {
-    minWidth: 0,
-    flexBasis: '100%',
+    width: '100%',
+    gap: spacing.xs,
+  },
+  fullQuickActions: {
+    width: '100%',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  fullRbacLeft: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  panelCardMobile: {
+    width: '100%',
+    gap: spacing.md,
   },
   welcomeCard: {
     gap: spacing.md,
@@ -634,9 +651,10 @@ const styles = StyleSheet.create({
   },
   listRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.md,
+    gap: spacing.sm,
     backgroundColor: colors.surfaceSoft,
     padding: spacing.md,
     borderRadius: radii.md,
@@ -645,6 +663,7 @@ const styles = StyleSheet.create({
   },
   listLeft: {
     flex: 1,
+    minWidth: 180,
     gap: 2,
   },
   listPrimary: {

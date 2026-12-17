@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   subtitle: { ...typography.body, color: colors.textSecondary },
   list: { gap: spacing.sm },
   logCard: { gap: 4 },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
-  action: { ...typography.bodySemiBold, color: colors.primary },
-  meta: { ...typography.caption, color: colors.textSecondary },
+  rowBetween: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
+  action: { ...typography.bodySemiBold, color: colors.primary, flexShrink: 1 },
+  meta: { ...typography.caption, color: colors.textSecondary, flexShrink: 1 },
 });

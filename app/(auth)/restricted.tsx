@@ -1,15 +1,17 @@
 import { router } from 'expo-router';
 import { ArrowLeft, ShieldAlert } from 'lucide-react-native';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandLogo, Button, Card } from '@/components/common';
 import { AUTH_MESSAGES } from '@/constants/app';
+import { useResponsive } from '@/hooks/useResponsive';
 import { signOutUser } from '@/services/authService';
 import { useAuthStore } from '@/store/authStore';
 import { colors, radii, spacing, typography } from '@/theme';
 
 export default function RestrictedScreen() {
+  const { isMobile } = useResponsive();
   const { authError, setAuthError } = useAuthStore();
 
   const handleReturn = async () => {
@@ -20,11 +22,18 @@ export default function RestrictedScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <View style={styles.center}>
+      <ScrollView
+        contentContainerStyle={[styles.center, isMobile && styles.centerMobile]}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.logoWrap}>
-          <BrandLogo size="lg" showTagline />
+          <BrandLogo size={isMobile ? 'md' : 'lg'} showTagline />
         </View>
-        <Card variant="elevated" padding="xxl" style={styles.card}>
+        <Card
+          variant="elevated"
+          padding={isMobile ? 'lg' : 'xxl'}
+          style={styles.card}
+        >
           <View style={styles.iconWrap}>
             <ShieldAlert size={30} color={colors.danger} />
           </View>
@@ -41,7 +50,7 @@ export default function RestrictedScreen() {
             onPress={handleReturn}
           />
         </Card>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -52,11 +61,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.canvas,
   },
   center: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.xl,
     gap: spacing.xl,
+  },
+  centerMobile: {
+    padding: spacing.md,
+    gap: spacing.md,
   },
   logoWrap: {
     alignItems: 'center',

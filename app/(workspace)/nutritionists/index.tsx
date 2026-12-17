@@ -73,7 +73,7 @@ function NutritionistsContent() {
       contentContainerStyle={[styles.container, isMobile && styles.containerMobile]}
     >
       <View style={styles.headerRow}>
-        <View>
+        <View style={isMobile ? { width: '100%' } : { flex: 1, minWidth: 240 }}>
           <Text style={styles.title}>Nutritionist Management</Text>
           <Text style={styles.subtitle}>Manage nutrition specialists, consultations, and capacity.</Text>
         </View>
@@ -94,7 +94,7 @@ function NutritionistsContent() {
       )}
 
       {showAdd && (
-        <Card variant="elevated" padding="xl" style={styles.formCard}>
+        <Card variant="elevated" padding={isMobile ? 'lg' : 'xl'} style={styles.formCard}>
           <Text style={styles.sectionTitle}>Register Nutritionist Profile</Text>
           <View style={styles.chipRow}>
             {candidates.map((c) => (
@@ -121,7 +121,7 @@ function NutritionistsContent() {
       ) : (
         <View style={styles.list}>
           {items.map((n) => (
-            <Card key={n.id} variant="elevated" padding="lg" style={styles.itemCard}>
+            <Card key={n.id} variant="elevated" padding={isMobile ? 'md' : 'lg'} style={styles.itemCard}>
               <View style={styles.rowBetween}>
                 <Text style={styles.name}>{n.profiles?.full_name ?? 'Nutritionist'}</Text>
                 <View style={styles.rowGap}>
@@ -166,13 +166,13 @@ const styles = StyleSheet.create({
   formCard: { gap: spacing.md },
   sectionTitle: { ...typography.h3, color: colors.textPrimary },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  chip: { paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radii.pill, backgroundColor: colors.surfaceSoft, borderWidth: 1, borderColor: colors.border },
+  chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.md, paddingVertical: 8, borderRadius: radii.pill, backgroundColor: colors.surfaceSoft, borderWidth: 1, borderColor: colors.border },
   chipActive: { backgroundColor: colors.secondarySoft, borderColor: colors.primary },
   chipText: { ...typography.caption, color: colors.textPrimary },
   list: { gap: spacing.md },
   itemCard: { gap: spacing.xs },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
-  rowGap: { flexDirection: 'row', gap: spacing.xs },
-  name: { ...typography.h3, color: colors.textPrimary },
+  rowGap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  name: { ...typography.h3, color: colors.textPrimary, flexShrink: 1 },
   meta: { ...typography.caption, color: colors.textSecondary },
 });

@@ -85,7 +85,9 @@ function ReportsContent() {
     }
     return entries.map(([label, count]) => (
       <View key={label} style={styles.barRow}>
-        <Text style={styles.barLabel}>{label.replace('_', ' ')}</Text>
+        <Text numberOfLines={1} style={[styles.barLabel, isMobile && styles.barLabelMobile]}>
+          {label.replace('_', ' ')}
+        </Text>
         <View style={styles.barTrack}>
           <View
             style={[
@@ -105,7 +107,7 @@ function ReportsContent() {
       contentContainerStyle={[styles.container, isMobile && styles.containerMobile]}
     >
       <View style={styles.headerRow}>
-        <View>
+        <View style={isMobile ? { width: '100%' } : { flex: 1, minWidth: 240 }}>
           <Text style={styles.title}>Reports & Analytics</Text>
           <Text style={styles.subtitle}>Live operational aggregations queried directly from Supabase.</Text>
         </View>
@@ -114,6 +116,7 @@ function ReportsContent() {
             title="Export CSV"
             variant="primary"
             size="sm"
+            fullWidth={isMobile}
             leftIcon={<Download size={15} color={colors.textOnPrimary} />}
             onPress={handleExportCsv}
           />
@@ -132,7 +135,7 @@ function ReportsContent() {
         <Card
           variant="elevated"
           padding={isMobile ? 'lg' : 'xl'}
-          style={[styles.card, isMobile && styles.cardMobile]}
+          style={isMobile ? styles.cardMobile : styles.card}
         >
           <View style={styles.cardHead}>
             <Text style={styles.cardTitle}>Sessions by Category</Text>
@@ -144,7 +147,7 @@ function ReportsContent() {
         <Card
           variant="elevated"
           padding={isMobile ? 'lg' : 'xl'}
-          style={[styles.card, isMobile && styles.cardMobile]}
+          style={isMobile ? styles.cardMobile : styles.card}
         >
           <View style={styles.cardHead}>
             <Text style={styles.cardTitle}>Task Completion Breakdown</Text>
@@ -156,7 +159,7 @@ function ReportsContent() {
         <Card
           variant="elevated"
           padding={isMobile ? 'lg' : 'xl'}
-          style={[styles.card, isMobile && styles.cardMobile]}
+          style={isMobile ? styles.cardMobile : styles.card}
         >
           <View style={styles.cardHead}>
             <Text style={styles.cardTitle}>User Account Statuses</Text>
@@ -193,11 +196,12 @@ const styles = StyleSheet.create({
   subtitle: { ...typography.body, color: colors.textSecondary },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
   card: { flex: 1, minWidth: 280, gap: spacing.md },
-  cardMobile: { minWidth: 0, flexBasis: '100%' },
-  cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  cardMobile: { width: '100%', gap: spacing.md },
+  cardHead: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.xs },
   cardTitle: { ...typography.h3, color: colors.textPrimary },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   barLabel: { ...typography.caption, width: 105, color: colors.textSecondary, textTransform: 'capitalize' },
+  barLabelMobile: { width: 84 },
   barTrack: { flex: 1, height: 10, borderRadius: radii.pill, backgroundColor: colors.surfaceSoft, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: radii.pill },
   barValue: { ...typography.caption, width: 28, textAlign: 'right', color: colors.textPrimary },

@@ -8,10 +8,9 @@ import {
   Dumbbell,
   Layers,
   ShieldCheck,
-  Sparkles,
   Users,
 } from 'lucide-react-native';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -35,6 +34,9 @@ interface HeroSectionProps {
 
 export function HeroSection({ onExplorePlatform, onLayoutY }: HeroSectionProps) {
   const { isDesktop, isMobile } = useResponsive();
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const purpleAuraId = `heroPurpleAura_${uid}`;
+  const cyanAuraId = `heroCyanAura_${uid}`;
   const floatAnim = useRef(new Animated.Value(0)).current;
   const [reduceMotion, setReduceMotion] = useState(false);
 
@@ -81,28 +83,23 @@ export function HeroSection({ onExplorePlatform, onLayoutY }: HeroSectionProps) 
       <View style={styles.auraContainer} pointerEvents="none">
         <Svg width="100%" height="100%" viewBox="0 0 1200 620" preserveAspectRatio="none">
           <Defs>
-            <RadialGradient id="heroPurpleAura" cx="72%" cy="38%" r="48%">
+            <RadialGradient id={purpleAuraId} cx="72%" cy="38%" r="48%">
               <Stop offset="0%" stopColor={colors.primaryGlow} stopOpacity="0.16" />
               <Stop offset="100%" stopColor={colors.canvas} stopOpacity="0" />
             </RadialGradient>
-            <RadialGradient id="heroCyanAura" cx="25%" cy="22%" r="42%">
+            <RadialGradient id={cyanAuraId} cx="25%" cy="22%" r="42%">
               <Stop offset="0%" stopColor={colors.secondary} stopOpacity="0.22" />
               <Stop offset="100%" stopColor={colors.canvas} stopOpacity="0" />
             </RadialGradient>
           </Defs>
-          <Rect width="1200" height="620" fill="url(#heroPurpleAura)" />
-          <Rect width="1200" height="620" fill="url(#heroCyanAura)" />
+          <Rect width="1200" height="620" fill={`url(#${purpleAuraId})`} />
+          <Rect width="1200" height="620" fill={`url(#${cyanAuraId})`} />
         </Svg>
       </View>
 
       <View style={[styles.container, isDesktop && styles.containerDesktop]}>
         {/* Left Hero Column */}
         <RevealBlock delay={40} style={[styles.leftCol, isDesktop && styles.leftColDesktop]}>
-          <View style={styles.eyebrowPill}>
-            <Sparkles size={13} color={colors.primary} />
-            <Text style={styles.eyebrowText}>THE WELLNESS OPERATIONS PLATFORM</Text>
-          </View>
-
           <Text style={[styles.headline, isMobile && styles.headlineMobile]}>
             One Connected Workspace.{'\n'}
             <Text style={styles.headlineAccent}>Better Wellness Operations.</Text>
@@ -385,23 +382,6 @@ const styles = StyleSheet.create({
   },
   leftColDesktop: {
     flex: 0.95,
-  },
-  eyebrowPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 6,
-    backgroundColor: colors.secondarySoft,
-    borderWidth: 1,
-    borderColor: colors.secondaryTint,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 6,
-    borderRadius: radii.pill,
-  },
-  eyebrowText: {
-    ...typography.overline,
-    color: colors.textOnSecondary,
-    fontSize: 10.5,
   },
   headline: {
     fontFamily: fontFamilies.editorial,

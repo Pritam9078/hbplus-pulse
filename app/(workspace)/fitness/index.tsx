@@ -28,6 +28,7 @@ function FitnessProgressContent() {
   const [clientId, setClientId] = useState('');
   const [milestone, setMilestone] = useState('');
   const [observations, setObservations] = useState('');
+  const [feedback, setFeedback] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!supabase) {
@@ -38,6 +39,7 @@ function FitnessProgressContent() {
       supabase.from('fitness_progress').select('*, clients(full_name)').order('recorded_date', { ascending: false }),
       supabase.from('clients').select('id, full_name').eq('status', 'active'),
     ]);
+    if (recRes.error) setFeedback(recRes.error.message);
     setRecords((recRes.data ?? []) as ProgressRow[]);
     const cList = (cliRes.data ?? []) as Array<{ id: string; full_name: string }>;
     setClients(cList);
@@ -50,14 +52,23 @@ function FitnessProgressContent() {
   }, [load]);
 
   const handleAdd = async () => {
-    if (!supabase || !profile || !clientId || !milestone.trim()) return;
-    await supabase.from('fitness_progress').insert({
+    if (!supabase || !profile) return;
+    if (!clientId || !milestone.trim()) {
+      setFeedback('Select a client and enter a milestone to log progress.');
+      return;
+    }
+    setFeedback(null);
+    const { error } = await supabase.from('fitness_progress').insert({
       client_id: clientId,
       coach_profile_id: profile.id,
       milestone: milestone.trim(),
       workout_completed: true,
       observations: observations.trim() || null,
     });
+    if (error) {
+      setFeedback(error.message);
+      return;
+    }
     setMilestone('');
     setObservations('');
     setShowAdd(false);
@@ -72,7 +83,7 @@ function FitnessProgressContent() {
       contentContainerStyle={[styles.container, isMobile && styles.containerMobile]}
     >
       <View style={styles.headerRow}>
-        <View>
+        <View style={isMobile ? { width: '100%' } : { flex: 1, minWidth: 240 }}>
           <Text style={styles.title}>Fitness Progress</Text>
           <Text style={styles.subtitle}>Workout milestones and coaching observations for assigned clients.</Text>
         </View>
@@ -86,8 +97,14 @@ function FitnessProgressContent() {
         </PermissionGate>
       </View>
 
+      {feedback && (
+        <Card variant="blush" padding="md">
+          <Text style={{ ...typography.bodyMedium, color: colors.danger }}>{feedback}</Text>
+        </Card>
+      )}
+
       {showAdd && (
-        <Card variant="elevated" padding="xl" style={styles.formCard}>
+        <Card variant="elevated" padding={isMobile ? 'lg' : 'xl'} style={styles.formCard}>
           <View style={styles.chipRow}>
             {clients.map((c) => (
               <Pressable
@@ -113,7 +130,7 @@ function FitnessProgressContent() {
       ) : (
         <View style={styles.list}>
           {records.map((r) => (
-            <Card key={r.id} variant="elevated" padding="lg" style={styles.itemCard}>
+            <Card key={r.id} variant="elevated" padding={isMobile ? 'md' : 'lg'} style={styles.itemCard}>
               <View style={styles.rowBetween}>
                 <Text style={styles.name}>{r.clients?.full_name ?? 'Client'} — {r.milestone}</Text>
                 <Badge label={r.workout_completed ? 'Completed' : 'Logged'} tone="success" />
@@ -152,13 +169,13 @@ const styles = StyleSheet.create({
   subtitle: { ...typography.body, color: colors.textSecondary },
   formCard: { gap: spacing.md },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  chip: { paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radii.pill, backgroundColor: colors.surfaceSoft, borderWidth: 1, borderColor: colors.borderSubtle },
+  chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.md, paddingVertical: 8, borderRadius: radii.pill, backgroundColor: colors.surfaceSoft, borderWidth: 1, borderColor: colors.borderSubtle },
   chipActive: { backgroundColor: colors.secondarySoft, borderColor: colors.primary },
   chipText: { ...typography.caption, color: colors.textPrimary },
   list: { gap: spacing.md },
   itemCard: { gap: spacing.xs },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
-  name: { ...typography.h3, color: colors.textPrimary },
+  name: { ...typography.h3, color: colors.textPrimary, flexShrink: 1 },
   meta: { ...typography.caption, color: colors.textSecondary },
   notes: { ...typography.body, fontSize: 13, color: colors.textPrimary },
 });
