@@ -948,60 +948,72 @@ alter table public.user_permissions enable row level security;
 alter table public.access_requests enable row level security;
 alter table public.profile_completion enable row level security;
 
+drop policy if exists "Users view own overrides or admins view all" on public.user_permissions;
 create policy "Users view own overrides or admins view all"
   on public.user_permissions for select
   using (user_id = auth.uid() or public.has_permission('users.read'));
 
+drop policy if exists "Super admins manage user permission overrides" on public.user_permissions;
 create policy "Super admins manage user permission overrides"
   on public.user_permissions for all
   using (public.has_permission('permissions.manage'))
   with check (public.has_permission('permissions.manage'));
 
+drop policy if exists "Users view own access request or admins view all" on public.access_requests;
 create policy "Users view own access request or admins view all"
   on public.access_requests for select
   using (user_id = auth.uid() or public.has_permission('users.read'));
 
+drop policy if exists "Users view own profile completion or admins view all" on public.profile_completion;
 create policy "Users view own profile completion or admins view all"
   on public.profile_completion for select
   using (user_id = auth.uid() or public.has_permission('users.read'));
 
 -- Update SELECT policies so pending_approval & approved_profile_incomplete users can explore read-only workspace
 drop policy if exists "Active users can view organization settings" on public.organization_settings;
+drop policy if exists "Workspace readers view organization settings" on public.organization_settings;
 create policy "Workspace readers view organization settings"
   on public.organization_settings for select
   using (public.can_read_workspace());
 
 drop policy if exists "Active users can view departments" on public.departments;
+drop policy if exists "Workspace readers view departments" on public.departments;
 create policy "Workspace readers view departments"
   on public.departments for select
   using (public.can_read_workspace());
 
 drop policy if exists "Active users can read roles" on public.roles;
+drop policy if exists "Workspace readers read roles" on public.roles;
 create policy "Workspace readers read roles"
   on public.roles for select
   using (public.can_read_workspace());
 
 drop policy if exists "Active users can read permissions" on public.permissions;
+drop policy if exists "Workspace readers read permissions" on public.permissions;
 create policy "Workspace readers read permissions"
   on public.permissions for select
   using (public.can_read_workspace());
 
 drop policy if exists "Active users can read role permissions" on public.role_permissions;
+drop policy if exists "Workspace readers read role permissions" on public.role_permissions;
 create policy "Workspace readers read role permissions"
   on public.role_permissions for select
   using (public.can_read_workspace());
 
 drop policy if exists "Authorized users read coaches" on public.coaches;
+drop policy if exists "Permitted workspace users read coaches" on public.coaches;
 create policy "Permitted workspace users read coaches"
   on public.coaches for select
   using (public.has_read_permission('coaches.read') or profile_id = auth.uid());
 
 drop policy if exists "Authorized users read nutritionists" on public.nutritionists;
+drop policy if exists "Permitted workspace users read nutritionists" on public.nutritionists;
 create policy "Permitted workspace users read nutritionists"
   on public.nutritionists for select
   using (public.has_read_permission('nutritionists.read') or profile_id = auth.uid());
 
 drop policy if exists "Authorized users read permitted sessions" on public.sessions;
+drop policy if exists "Permitted workspace users read sessions" on public.sessions;
 create policy "Permitted workspace users read sessions"
   on public.sessions for select
   using (
@@ -1014,6 +1026,7 @@ create policy "Permitted workspace users read sessions"
   );
 
 drop policy if exists "Authorized users read permitted tasks" on public.tasks;
+drop policy if exists "Permitted workspace users read tasks" on public.tasks;
 create policy "Permitted workspace users read tasks"
   on public.tasks for select
   using (
@@ -1026,6 +1039,7 @@ create policy "Permitted workspace users read tasks"
   );
 
 drop policy if exists "Authorized users read permitted follow-ups" on public.follow_ups;
+drop policy if exists "Permitted workspace users read follow-ups" on public.follow_ups;
 create policy "Permitted workspace users read follow-ups"
   on public.follow_ups for select
   using (
@@ -1038,11 +1052,13 @@ create policy "Permitted workspace users read follow-ups"
   );
 
 drop policy if exists "Users view own notifications" on public.notifications;
+drop policy if exists "Workspace users view own notifications" on public.notifications;
 create policy "Workspace users view own notifications"
   on public.notifications for select
   using (user_id = auth.uid() and public.can_read_workspace());
 
 drop policy if exists "Users mark own notifications read" on public.notifications;
+drop policy if exists "Workspace users mark own notifications read" on public.notifications;
 create policy "Workspace users mark own notifications read"
   on public.notifications for update
   using (user_id = auth.uid() and public.can_read_workspace())
