@@ -33,8 +33,6 @@ export default function AuthCallbackScreen() {
         return;
       }
 
-      // On Web with detectSessionInUrl: true, Supabase client auto-exchanges PKCE code;
-      // fall back to explicit exchange if code is present and session not yet set.
       let {
         data: { session },
       } = await supabase.auth.getSession();
@@ -56,13 +54,20 @@ export default function AuthCallbackScreen() {
       const resolution = await hydrateSessionContext(session);
       if (!active) return;
 
-      if (resolution === 'active') {
+      if (
+        resolution === 'active' ||
+        resolution === 'pending_approval' ||
+        resolution === 'approved_profile_incomplete'
+      ) {
         router.replace('/(workspace)');
-      } else if (resolution === 'pending') {
-        router.replace('/(auth)/pending');
+      } else if (resolution === 'needs_role_selection') {
+        router.replace('/(auth)/select-role');
+      } else if (resolution === 'pending_email_verification') {
+        router.replace('/(auth)/verify-email');
       } else if (
         resolution === 'domain_restricted' ||
-        resolution === 'suspended'
+        resolution === 'suspended' ||
+        resolution === 'rejected'
       ) {
         router.replace('/(auth)/restricted');
       } else {
@@ -79,7 +84,7 @@ export default function AuthCallbackScreen() {
   return (
     <LoadingState
       fullScreen
-      message="Verifying @hbplus.fit credentials and RBAC permissions..."
+      message="Verifying @hbplus.fit credentials and onboarding state..."
     />
   );
 }

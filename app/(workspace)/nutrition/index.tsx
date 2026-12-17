@@ -73,7 +73,7 @@ function NutritionPlansContent() {
           <Text style={styles.title}>Nutrition Plans</Text>
           <Text style={styles.subtitle}>Manage client meal protocols, macros, and consultations.</Text>
         </View>
-        <PermissionGate permission={PERMISSIONS.NUTRITION_PLANS_MANAGE}>
+        <PermissionGate permission={PERMISSIONS.NUTRITION_PLANS_MANAGE} mode="write">
           <Button
             title={showAdd ? 'Cancel' : 'Create Plan'}
             size="sm"

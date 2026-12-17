@@ -6,11 +6,17 @@ import { Badge, type BadgeTone, Button, Card } from '@/components/common';
 import { SYSTEM_ROLE_SLUGS } from '@/constants/app';
 import { useAuthStore } from '@/store/authStore';
 import { colors, radii, spacing, typography } from '@/theme';
-import { hasAnyPermission, hasPermission, type PermissionKey } from './permissions';
+import {
+  canPerformWriteAction,
+  hasAnyPermission,
+  hasPermission,
+  type PermissionKey,
+} from './permissions';
 
 interface PermissionGateProps {
   permission?: PermissionKey | string;
   anyOf?: string[];
+  mode?: 'read' | 'write';
   fallback?: React.ReactNode;
   children: React.ReactNode;
 }
@@ -18,6 +24,7 @@ interface PermissionGateProps {
 export function PermissionGate({
   permission,
   anyOf,
+  mode = 'read',
   fallback = null,
   children,
 }: PermissionGateProps) {
@@ -26,9 +33,15 @@ export function PermissionGate({
 
   let allowed = true;
   if (permission) {
-    allowed = hasPermission(user, permission);
+    allowed =
+      mode === 'write'
+        ? canPerformWriteAction(user, permission)
+        : hasPermission(user, permission);
   } else if (anyOf && anyOf.length > 0) {
-    allowed = hasAnyPermission(user, anyOf);
+    allowed =
+      mode === 'write'
+        ? anyOf.some((p) => canPerformWriteAction(user, p))
+        : hasAnyPermission(user, anyOf);
   }
 
   return allowed ? <>{children}</> : <>{fallback}</>;
@@ -36,12 +49,18 @@ export function PermissionGate({
 
 export function AuthorizedAction({
   permission,
+  fallback = null,
   children,
 }: {
   permission: PermissionKey | string;
+  fallback?: React.ReactNode;
   children: React.ReactNode;
 }) {
-  return <PermissionGate permission={permission}>{children}</PermissionGate>;
+  return (
+    <PermissionGate permission={permission} mode="write" fallback={fallback}>
+      {children}
+    </PermissionGate>
+  );
 }
 
 const ROLE_TONE: Record<string, BadgeTone> = {
@@ -97,6 +116,7 @@ export function ProtectedRoute({
     <PermissionGate
       permission={permission}
       anyOf={anyOf}
+      mode="read"
       fallback={<AccessDenied />}
     >
       {children}

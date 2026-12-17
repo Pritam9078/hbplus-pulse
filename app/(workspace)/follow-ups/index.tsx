@@ -76,7 +76,7 @@ function FollowUpsContent() {
           <Text style={styles.title}>Client Follow-ups</Text>
           <Text style={styles.subtitle}>Track pending check-ins and post-session follow-ups.</Text>
         </View>
-        <PermissionGate permission={PERMISSIONS.FOLLOW_UPS_MANAGE}>
+        <PermissionGate permission={PERMISSIONS.FOLLOW_UPS_MANAGE} mode="write">
           <Button
             title={showAdd ? 'Cancel' : 'New Follow-up'}
             size="sm"
@@ -126,7 +126,7 @@ function FollowUpsContent() {
               </View>
               {f.notes && <Text style={styles.notes}>{f.notes}</Text>}
               {f.status === 'pending' && (
-                <PermissionGate permission={PERMISSIONS.FOLLOW_UPS_MANAGE}>
+                <PermissionGate permission={PERMISSIONS.FOLLOW_UPS_MANAGE} mode="write">
                   <Button
                     title="Mark Completed"
                     size="sm"

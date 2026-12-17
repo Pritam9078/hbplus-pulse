@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { Badge, Button, Card, Input, LoadingState } from '@/components/common';
 import { ALLOWED_EMAIL_DOMAIN, AUTH_MESSAGES } from '@/constants/app';
 import { PermissionGate, ProtectedRoute } from '@/features/rbac/components';
-import { hasPermission, PERMISSIONS } from '@/features/rbac/permissions';
+import { hasPermission, canPerformWriteAction, PERMISSIONS } from '@/features/rbac/permissions';
 import { supabase } from '@/lib/supabase';
 import { hydrateSessionContext } from '@/services/authService';
 import { useAuthStore } from '@/store/authStore';
@@ -36,8 +36,8 @@ type AssignByEmailValues = z.infer<typeof assignByEmailSchema>;
 function RolesPermissionsContent() {
   const { session, profile, roles: userRoles, permissions: userPerms } = useAuthStore();
   const authUser = profile ? { profile, roles: userRoles, permissions: userPerms } : null;
-  const canManageMatrix = hasPermission(authUser, PERMISSIONS.PERMISSIONS_MANAGE);
-  const canUpdateUsers = hasPermission(authUser, PERMISSIONS.USERS_UPDATE);
+  const canManageMatrix = canPerformWriteAction(authUser, PERMISSIONS.PERMISSIONS_MANAGE);
+  const canUpdateUsers = canPerformWriteAction(authUser, PERMISSIONS.USERS_UPDATE);
   const isSuperAdmin = userRoles.some((r) => r.slug === 'super_admin');
 
   const [roles, setRoles] = useState<Role[]>([]);
@@ -225,7 +225,7 @@ function RolesPermissionsContent() {
             {ALLOWED_EMAIL_DOMAIN} accounts.
           </Text>
         </View>
-        <PermissionGate permission={PERMISSIONS.ROLES_CREATE}>
+        <PermissionGate permission={PERMISSIONS.ROLES_CREATE} mode="write">
           <Button
             title={showCreate ? 'Cancel' : 'Create Custom Role'}
             variant="primary"

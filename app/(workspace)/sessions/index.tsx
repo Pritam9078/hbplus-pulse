@@ -130,7 +130,7 @@ function SessionsContent() {
             Schedule sessions with backend overlap validation and attendance tracking.
           </Text>
         </View>
-        <PermissionGate permission={PERMISSIONS.SESSIONS_CREATE}>
+        <PermissionGate permission={PERMISSIONS.SESSIONS_CREATE} mode="write">
           <Button
             title={showCreate ? 'Cancel' : 'Schedule Session'}
             size="sm"
@@ -260,7 +260,7 @@ function SessionsContent() {
               </View>
               {s.notes && <Text style={styles.notes}>{s.notes}</Text>}
 
-              <PermissionGate permission={PERMISSIONS.SESSIONS_UPDATE}>
+              <PermissionGate permission={PERMISSIONS.SESSIONS_UPDATE} mode="write">
                 <View style={styles.rowGap}>
                   {s.status !== 'completed' && (
                     <Button

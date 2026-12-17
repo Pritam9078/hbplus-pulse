@@ -1,22 +1,44 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, Search, ShieldAlert, UserPlus, XCircle } from 'lucide-react-native';
+import {
+  Check,
+  Eye,
+  KeyRound,
+  Search,
+  ShieldAlert,
+  UserPlus,
+  XCircle,
+} from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { z } from 'zod';
-import { Badge, Button, Card, EmptyState, Input, LoadingState } from '@/components/common';
-import { ALLOWED_EMAIL_DOMAIN, AUTH_MESSAGES, type AccountStatus } from '@/constants/app';
+import {
+  Badge,
+  type BadgeTone,
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  LoadingState,
+} from '@/components/common';
+import {
+  ALLOWED_EMAIL_DOMAIN,
+  AUTH_MESSAGES,
+  type AccountStatus,
+} from '@/constants/app';
 import { PermissionGate, ProtectedRoute, RoleBadge } from '@/features/rbac/components';
-import { PERMISSIONS } from '@/features/rbac/permissions';
+import { hasPermission, PERMISSIONS } from '@/features/rbac/permissions';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import type { Department } from '@/types/database';
-import type { Role, UserProfile } from '@/types/rbac';
+import type { Permission, Role, UserProfile } from '@/types/rbac';
 import { isAllowedCompanyEmail } from '@/utils/domain';
 
 interface TeamMemberRow extends UserProfile {
   assignedRoles: Role[];
+  effectivePermIds: Set<string>;
+  userOverrides: Map<string, boolean>;
 }
 
 const inviteSchema = z.object({
@@ -36,25 +58,49 @@ type InviteFormValues = z.infer<typeof inviteSchema>;
 
 const STATUS_FILTERS: Array<'all' | AccountStatus> = [
   'all',
-  'pending',
+  'pending_approval',
+  'approved_profile_incomplete',
   'active',
+  'pending_email_verification',
+  'rejected',
   'suspended',
   'deactivated',
 ];
 
+function statusTone(status: AccountStatus): BadgeTone {
+  if (status === 'active') return 'success';
+  if (status === 'approved_profile_incomplete') return 'cyan';
+  if (status === 'pending_approval' || status === 'pending_email_verification') {
+    return 'warning';
+  }
+  return 'danger';
+}
+
 function TeamManagementContent() {
-  const { profile: currentUser, roles: currentRoles } = useAuthStore();
+  const { profile: currentUser, roles: currentRoles, permissions: currentPerms } =
+    useAuthStore();
+  const authUser = currentUser
+    ? { profile: currentUser, roles: currentRoles, permissions: currentPerms }
+    : null;
   const isCurrentSuperAdmin = currentRoles.some((r) => r.slug === 'super_admin');
+  const canManagePerms = hasPermission(authUser, PERMISSIONS.PERMISSIONS_MANAGE);
 
   const [members, setMembers] = useState<TeamMemberRow[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
+  const [allPermissions, setAllPermissions] = useState<Permission[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | AccountStatus>('all');
   const [roleFilter, setRoleFilter] = useState<string>('all');
-  const [selectedRoleByUser, setSelectedRoleByUser] = useState<Record<string, string>>({});
-  const [feedback, setFeedback] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const [selectedRoleByUser, setSelectedRoleByUser] = useState<Record<string, string>>(
+    {}
+  );
+  const [expandedDetailsId, setExpandedDetailsId] = useState<string | null>(null);
+  const [expandedPermsId, setExpandedPermsId] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ tone: 'ok' | 'err'; text: string } | null>(
+    null
+  );
   const [showInviteForm, setShowInviteForm] = useState(false);
 
   const {
@@ -78,18 +124,39 @@ function TeamManagementContent() {
       return;
     }
 
-    const [profilesRes, rolesRes, userRolesRes, deptsRes] = await Promise.all([
+    const [
+      profilesRes,
+      rolesRes,
+      userRolesRes,
+      deptsRes,
+      permsRes,
+      rolePermsRes,
+      userPermsRes,
+    ] = await Promise.all([
       supabase.from('profiles').select('*').order('created_at', { ascending: false }),
       supabase.from('roles').select('*').order('name'),
       supabase.from('user_roles').select('user_id, role_id'),
       supabase.from('departments').select('*').order('name'),
+      supabase.from('permissions').select('*').order('module').order('key'),
+      supabase.from('role_permissions').select('role_id, permission_id'),
+      supabase.from('user_permissions').select('user_id, permission_id, granted'),
     ]);
 
     const roleList = (rolesRes.data ?? []) as Role[];
     const deptList = (deptsRes.data ?? []) as Department[];
+    const permList = (permsRes.data ?? []) as Permission[];
     const userRoleRows = (userRolesRes.data ?? []) as Array<{
       user_id: string;
       role_id: string;
+    }>;
+    const rpRows = (rolePermsRes.data ?? []) as Array<{
+      role_id: string;
+      permission_id: string;
+    }>;
+    const upRows = (userPermsRes.data ?? []) as Array<{
+      user_id: string;
+      permission_id: string;
+      granted: boolean;
     }>;
 
     const roleMap = new Map(roleList.map((r) => [r.id, r]));
@@ -101,20 +168,39 @@ function TeamManagementContent() {
           .filter((ur) => ur.user_id === p.id)
           .map((ur) => roleMap.get(ur.role_id))
           .filter((r): r is Role => Boolean(r));
+
+        const rolePermIds = new Set(
+          rpRows
+            .filter((rp) => assigned.some((r) => r.id === rp.role_id))
+            .map((rp) => rp.permission_id)
+        );
+
+        const overrides = new Map<string, boolean>();
+        upRows
+          .filter((up) => up.user_id === p.id)
+          .forEach((up) => {
+            overrides.set(up.permission_id, up.granted);
+            if (up.granted) rolePermIds.add(up.permission_id);
+            else rolePermIds.delete(up.permission_id);
+          });
+
         return {
           ...p,
           department_name: p.department_id ? deptMap.get(p.department_id) ?? null : null,
           assignedRoles: assigned,
+          effectivePermIds: rolePermIds,
+          userOverrides: overrides,
         };
       }
     );
 
     setMembers(enriched);
     setRoles(roleList);
+    setAllPermissions(permList);
     setDepartments(deptList);
     if (roleList.length > 0 && !selectedInviteRole) {
-      const defaultStaff = roleList.find((r) => r.slug === 'staff') ?? roleList[0];
-      setValue('roleId', defaultStaff.id);
+      const defaultCoach = roleList.find((r) => r.slug === 'coach') ?? roleList[0];
+      setValue('roleId', defaultCoach.id);
     }
     setLoading(false);
   }, [selectedInviteRole, setValue]);
@@ -128,44 +214,69 @@ function TeamManagementContent() {
     [roles, isCurrentSuperAdmin]
   );
 
+  const pendingQueueCount = useMemo(
+    () => members.filter((m) => m.status === 'pending_approval').length,
+    [members]
+  );
+
   const filteredMembers = useMemo(() => {
     const q = search.trim().toLowerCase();
     return members.filter((m) => {
       if (statusFilter !== 'all' && m.status !== statusFilter) return false;
-      if (
-        roleFilter !== 'all' &&
-        !m.assignedRoles.some((r) => r.id === roleFilter)
-      ) {
+      if (roleFilter !== 'all' && !m.assignedRoles.some((r) => r.id === roleFilter)) {
         return false;
       }
       if (!q) return true;
       return (
-        m.full_name.toLowerCase().includes(q) ||
-        m.email.toLowerCase().includes(q)
+        m.full_name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q)
       );
     });
   }, [members, search, statusFilter, roleFilter]);
 
-  const handleApprove = async (userId: string) => {
+  const handleApprove = async (member: TeamMemberRow) => {
     if (!supabase) return;
     setFeedback(null);
-    const fallbackRole =
-      assignableRoles.find((r) => r.slug === 'staff')?.id ?? assignableRoles[0]?.id;
-    const roleId = selectedRoleByUser[userId] || fallbackRole;
+    const requestedRole = member.requested_role_slug
+      ? assignableRoles.find((r) => r.slug === member.requested_role_slug)?.id
+      : undefined;
+    const roleId =
+      selectedRoleByUser[member.id] ??
+      member.assignedRoles[0]?.id ??
+      requestedRole ??
+      assignableRoles[0]?.id;
+
     if (!roleId) {
       setFeedback({ tone: 'err', text: 'Select a role before approving.' });
       return;
     }
 
     const { error } = await supabase.rpc('admin_approve_user', {
-      target_user_id: userId,
+      target_user_id: member.id,
       new_role_id: roleId,
     });
     if (error) {
       setFeedback({ tone: 'err', text: error.message });
       return;
     }
-    setFeedback({ tone: 'ok', text: 'User approved and role assigned.' });
+    setFeedback({
+      tone: 'ok',
+      text: `Approved ${member.full_name}. Read-only mode stays active until their profile reaches 100%.`,
+    });
+    loadData();
+  };
+
+  const handleReject = async (member: TeamMemberRow) => {
+    if (!supabase) return;
+    setFeedback(null);
+    const { error } = await supabase.rpc('admin_reject_user', {
+      target_user_id: member.id,
+      reason: 'Rejected by HB+ administrator',
+    });
+    if (error) {
+      setFeedback({ tone: 'err', text: error.message });
+      return;
+    }
+    setFeedback({ tone: 'ok', text: `Rejected access for ${member.email}.` });
     loadData();
   };
 
@@ -195,7 +306,26 @@ function TeamManagementContent() {
       setFeedback({ tone: 'err', text: error.message });
       return;
     }
-    setFeedback({ tone: 'ok', text: 'User role updated and logged to audit trail.' });
+    setFeedback({ tone: 'ok', text: 'User role updated and recorded in audit logs.' });
+    loadData();
+  };
+
+  const handleToggleUserPerm = async (
+    member: TeamMemberRow,
+    permId: string
+  ) => {
+    if (!supabase) return;
+    setFeedback(null);
+    const currentlyEffective = member.effectivePermIds.has(permId);
+    const { error } = await supabase.rpc('admin_toggle_user_permission', {
+      target_user_id: member.id,
+      target_permission_id: permId,
+      grant_flag: !currentlyEffective,
+    });
+    if (error) {
+      setFeedback({ tone: 'err', text: error.message });
+      return;
+    }
     loadData();
   };
 
@@ -219,27 +349,32 @@ function TeamManagementContent() {
     }
     setFeedback({
       tone: 'ok',
-      text: `Invitation registered for ${values.email}. When they sign in with Google or email, their account activates with the assigned role.`,
+      text: `Pre-approved invitation saved for ${values.email}. They will still complete their 100% profile upon login.`,
     });
     reset();
     setShowInviteForm(false);
   };
 
   if (loading) {
-    return <LoadingState message="Loading HB+ Team Directory..." />;
+    return <LoadingState message="Loading HB+ Team & Approvals..." />;
   }
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
       <View style={styles.headerRow}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Team & Access Management</Text>
+          <View style={styles.titleRow}>
+            <Text style={styles.title}>Team & Access Management</Text>
+            {pendingQueueCount > 0 && (
+              <Badge label={`${pendingQueueCount} Pending Approval`} tone="warning" />
+            )}
+          </View>
           <Text style={styles.subtitle}>
-            Approve @{ALLOWED_EMAIL_DOMAIN} requests, invite members, assign RBAC roles,
-            and manage account lifecycles.
+            Approve @{ALLOWED_EMAIL_DOMAIN} sign-ups, inspect profile completion, and
+            configure per-user permissions.
           </Text>
         </View>
-        <PermissionGate permission={PERMISSIONS.USERS_INVITE}>
+        <PermissionGate permission={PERMISSIONS.USERS_INVITE} mode="write">
           <Button
             title={showInviteForm ? 'Close Invite Form' : 'Invite Member'}
             variant="primary"
@@ -251,15 +386,11 @@ function TeamManagementContent() {
       </View>
 
       {feedback && (
-        <Card
-          variant={feedback.tone === 'ok' ? 'cyan' : 'blush'}
-          padding="md"
-        >
+        <Card variant={feedback.tone === 'ok' ? 'cyan' : 'blush'} padding="md">
           <Text
             style={{
               ...typography.bodyMedium,
-              color:
-                feedback.tone === 'ok' ? colors.textOnSecondary : colors.danger,
+              color: feedback.tone === 'ok' ? colors.textOnSecondary : colors.danger,
             }}
           >
             {feedback.text}
@@ -387,7 +518,7 @@ function TeamManagementContent() {
                   statusFilter === st && styles.filterChipTextActive,
                 ]}
               >
-                {st === 'all' ? 'All Statuses' : st}
+                {st === 'all' ? 'All Statuses' : st.replace(/_/g, ' ')}
               </Text>
             </Pressable>
           ))}
@@ -448,30 +579,33 @@ function TeamManagementContent() {
               member.id !== currentUser?.id &&
               (!isTargetSuperAdmin || isCurrentSuperAdmin);
 
+            const detailsOpen = expandedDetailsId === member.id;
+            const permsOpen = expandedPermsId === member.id;
+
             return (
               <Card key={member.id} variant="elevated" padding="lg" style={styles.memberCard}>
                 <View style={styles.memberTop}>
-                  <View style={{ flex: 1, gap: 3 }}>
+                  <View style={{ flex: 1, gap: 4 }}>
                     <View style={styles.nameRow}>
                       <Text style={styles.memberName}>{member.full_name}</Text>
                       <Badge
-                        label={member.status}
-                        tone={
-                          member.status === 'active'
-                            ? 'success'
-                            : member.status === 'pending'
-                              ? 'warning'
-                              : 'danger'
-                        }
+                        label={member.status.replace(/_/g, ' ')}
+                        tone={statusTone(member.status)}
+                      />
+                      <Badge
+                        label={member.email_verified ? 'Email Verified' : 'Unverified'}
+                        tone={member.email_verified ? 'cyan' : 'warning'}
+                      />
+                      <Badge
+                        label={`Profile ${member.profile_completion_pct ?? 0}%`}
+                        tone={member.is_profile_complete ? 'success' : 'neutral'}
                       />
                     </View>
                     <Text style={styles.memberEmail}>{member.email}</Text>
                     <Text style={styles.memberMeta}>
-                      Department: {member.department_name ?? 'Unassigned'} • Joined{' '}
-                      {member.created_at.slice(0, 10)}
-                      {member.last_login_at
-                        ? ` • Last login ${member.last_login_at.slice(0, 10)}`
-                        : ''}
+                      Requested Role: {member.requested_role_slug ?? '—'} • Registered{' '}
+                      {member.created_at.slice(0, 10)} • Effective Permissions:{' '}
+                      {member.effectivePermIds.size}
                     </Text>
                   </View>
 
@@ -486,15 +620,100 @@ function TeamManagementContent() {
                   </View>
                 </View>
 
+                <View style={styles.utilityRow}>
+                  <Button
+                    title={detailsOpen ? 'Hide Details' : 'View Details'}
+                    variant="ghost"
+                    size="sm"
+                    leftIcon={<Eye size={14} color={colors.primary} />}
+                    onPress={() =>
+                      setExpandedDetailsId(detailsOpen ? null : member.id)
+                    }
+                  />
+                  {canManagePerms && canEditTarget && (
+                    <Button
+                      title={
+                        permsOpen
+                          ? 'Hide Effective Permissions'
+                          : `Effective Permissions (${member.effectivePermIds.size})`
+                      }
+                      variant="ghost"
+                      size="sm"
+                      leftIcon={<KeyRound size={14} color={colors.primary} />}
+                      onPress={() => setExpandedPermsId(permsOpen ? null : member.id)}
+                    />
+                  )}
+                </View>
+
+                {detailsOpen && (
+                  <View style={styles.detailsPanel}>
+                    <Text style={styles.detailLine}>
+                      Phone: {member.phone ?? 'Not provided'} • Location:{' '}
+                      {[member.city, member.state, member.country]
+                        .filter(Boolean)
+                        .join(', ') || 'Not completed'}
+                    </Text>
+                    <Text style={styles.detailLine}>
+                      Title: {member.professional_title ?? '—'} • Qualifications:{' '}
+                      {member.qualifications ?? '—'}
+                    </Text>
+                    <Text style={styles.detailLine}>
+                      Approved At:{' '}
+                      {member.approved_at
+                        ? member.approved_at.slice(0, 16).replace('T', ' ')
+                        : 'Pending Admin Approval'}
+                    </Text>
+                  </View>
+                )}
+
+                {permsOpen && canManagePerms && canEditTarget && (
+                  <View style={styles.permsPanel}>
+                    <Text style={styles.actionLabel}>
+                      Per-User Permission Overrides (tap to grant or revoke for{' '}
+                      {member.full_name}):
+                    </Text>
+                    <View style={styles.chipRow}>
+                      {allPermissions.map((perm) => {
+                        const enabled = member.effectivePermIds.has(perm.id);
+                        const hasOverride = member.userOverrides.has(perm.id);
+                        return (
+                          <Pressable
+                            key={perm.id}
+                            onPress={() => handleToggleUserPerm(member, perm.id)}
+                            style={[
+                              styles.miniChip,
+                              enabled && styles.miniChipActive,
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.miniChipText,
+                                enabled && styles.miniChipTextActive,
+                              ]}
+                            >
+                              {enabled ? '✓ ' : '✕ '}
+                              {perm.key}
+                              {hasOverride ? ' *' : ''}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                )}
+
                 {canEditTarget && (
                   <View style={styles.actionsBar}>
-                    <PermissionGate permission={PERMISSIONS.USERS_UPDATE}>
+                    <PermissionGate permission={PERMISSIONS.USERS_UPDATE} mode="write">
                       <View style={styles.roleAssignRow}>
-                        <Text style={styles.actionLabel}>Role:</Text>
+                        <Text style={styles.actionLabel}>Assign Role:</Text>
                         {assignableRoles.map((r) => {
                           const currentId =
                             selectedRoleByUser[member.id] ??
-                            member.assignedRoles[0]?.id;
+                            member.assignedRoles[0]?.id ??
+                            assignableRoles.find(
+                              (ar) => ar.slug === member.requested_role_slug
+                            )?.id;
                           const selected = currentId === r.id;
                           return (
                             <Pressable
@@ -504,7 +723,7 @@ function TeamManagementContent() {
                                   ...prev,
                                   [member.id]: r.id,
                                 }));
-                                if (member.status === 'active') {
+                                if (member.status !== 'pending_approval') {
                                   handleRoleUpdate(member.id, r.id);
                                 }
                               }}
@@ -528,20 +747,34 @@ function TeamManagementContent() {
                     </PermissionGate>
 
                     <View style={styles.statusBtns}>
-                      {member.status === 'pending' && (
-                        <PermissionGate permission={PERMISSIONS.USERS_APPROVE}>
+                      {member.status === 'pending_approval' && (
+                        <PermissionGate
+                          permission={PERMISSIONS.USERS_APPROVE}
+                          mode="write"
+                        >
                           <Button
-                            title="Approve & Activate"
+                            title="Approve Account"
                             variant="primary"
                             size="sm"
                             leftIcon={<Check size={14} color={colors.textOnPrimary} />}
-                            onPress={() => handleApprove(member.id)}
+                            onPress={() => handleApprove(member)}
+                          />
+                          <Button
+                            title="Reject"
+                            variant="outline"
+                            size="sm"
+                            leftIcon={<XCircle size={14} color={colors.danger} />}
+                            onPress={() => handleReject(member)}
                           />
                         </PermissionGate>
                       )}
 
-                      {member.status === 'active' && (
-                        <PermissionGate permission={PERMISSIONS.USERS_SUSPEND}>
+                      {(member.status === 'active' ||
+                        member.status === 'approved_profile_incomplete') && (
+                        <PermissionGate
+                          permission={PERMISSIONS.USERS_SUSPEND}
+                          mode="write"
+                        >
                           <Button
                             title="Suspend"
                             variant="outline"
@@ -553,8 +786,12 @@ function TeamManagementContent() {
                       )}
 
                       {(member.status === 'suspended' ||
-                        member.status === 'deactivated') && (
-                        <PermissionGate permission={PERMISSIONS.USERS_UPDATE}>
+                        member.status === 'deactivated' ||
+                        member.status === 'rejected') && (
+                        <PermissionGate
+                          permission={PERMISSIONS.USERS_UPDATE}
+                          mode="write"
+                        >
                           <Button
                             title="Reactivate"
                             variant="secondary"
@@ -565,7 +802,10 @@ function TeamManagementContent() {
                       )}
 
                       {member.status !== 'deactivated' && (
-                        <PermissionGate permission={PERMISSIONS.USERS_SUSPEND}>
+                        <PermissionGate
+                          permission={PERMISSIONS.USERS_SUSPEND}
+                          mode="write"
+                        >
                           <Button
                             title="Deactivate"
                             variant="ghost"
@@ -605,6 +845,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.md,
   },
+  titleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
   title: { ...typography.h1, color: colors.textPrimary },
   subtitle: { ...typography.body, color: colors.textSecondary },
   inviteCard: { gap: spacing.md },
@@ -624,10 +865,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  selectChipActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
+  selectChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   selectChipText: { ...typography.caption, color: colors.textSecondary },
   selectChipTextActive: { color: colors.textOnPrimary },
   filterCard: { gap: spacing.md },
@@ -648,18 +886,32 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.heading,
   },
   list: { gap: spacing.md },
-  memberCard: { gap: spacing.md },
+  memberCard: { gap: spacing.sm },
   memberTop: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     gap: spacing.md,
   },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexWrap: 'wrap' },
   memberName: { ...typography.h3, color: colors.textPrimary },
   memberEmail: { ...typography.bodyMedium, color: colors.primary },
   memberMeta: { ...typography.caption, color: colors.textMuted },
-  rolesCluster: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, alignItems: 'flex-start' },
+  rolesCluster: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  utilityRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  detailsPanel: {
+    backgroundColor: colors.surfaceSoft,
+    padding: spacing.md,
+    borderRadius: radii.md,
+    gap: 4,
+  },
+  detailLine: { ...typography.caption, color: colors.textSecondary },
+  permsPanel: {
+    backgroundColor: colors.surfaceSoft,
+    padding: spacing.md,
+    borderRadius: radii.md,
+    gap: spacing.sm,
+  },
   actionsBar: {
     borderTopWidth: 1,
     borderTopColor: colors.divider,
@@ -681,10 +933,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderSubtle,
   },
-  miniChipActive: {
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.primary,
-  },
+  miniChipActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
   miniChipText: { ...typography.caption, fontSize: 11, color: colors.textSecondary },
   miniChipTextActive: { color: colors.primary, fontFamily: fontFamilies.heading },
   statusBtns: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

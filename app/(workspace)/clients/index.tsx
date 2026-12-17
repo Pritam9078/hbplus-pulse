@@ -170,7 +170,7 @@ function ClientsContent() {
             Wellness clients visible according to your role and RLS assignments.
           </Text>
         </View>
-        <PermissionGate permission={PERMISSIONS.CLIENTS_CREATE}>
+        <PermissionGate permission={PERMISSIONS.CLIENTS_CREATE} mode="write">
           <Button
             title={showAdd ? 'Cancel' : 'Add Client'}
             variant="primary"
@@ -321,7 +321,7 @@ function ClientsContent() {
                     </Text>
                   </View>
 
-                  <PermissionGate permission={PERMISSIONS.CLIENTS_UPDATE}>
+                  <PermissionGate permission={PERMISSIONS.CLIENTS_UPDATE} mode="write">
                     <Button
                       title="Assign Specialists"
                       variant="outline"

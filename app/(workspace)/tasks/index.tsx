@@ -81,7 +81,7 @@ function TasksContent() {
           <Text style={styles.title}>Task Management</Text>
           <Text style={styles.subtitle}>Track assignments, priorities, and completion across HB+.</Text>
         </View>
-        <PermissionGate permission={PERMISSIONS.TASKS_CREATE}>
+        <PermissionGate permission={PERMISSIONS.TASKS_CREATE} mode="write">
           <Button
             title={showCreate ? 'Cancel' : 'Create Task'}
             size="sm"
@@ -169,7 +169,7 @@ function TasksContent() {
                 </View>
               </View>
               {t.description && <Text style={styles.notes}>{t.description}</Text>}
-              <PermissionGate permission={PERMISSIONS.TASKS_UPDATE}>
+              <PermissionGate permission={PERMISSIONS.TASKS_UPDATE} mode="write">
                 <View style={styles.rowGap}>
                   {t.status === 'pending' && (
                     <Button

@@ -71,7 +71,7 @@ function FitnessProgressContent() {
           <Text style={styles.title}>Fitness Progress</Text>
           <Text style={styles.subtitle}>Workout milestones and coaching observations for assigned clients.</Text>
         </View>
-        <PermissionGate permission={PERMISSIONS.FITNESS_PROGRESS_MANAGE}>
+        <PermissionGate permission={PERMISSIONS.FITNESS_PROGRESS_MANAGE} mode="write">
           <Button
             title={showAdd ? 'Cancel' : 'Log Progress'}
             size="sm"

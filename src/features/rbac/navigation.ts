@@ -23,7 +23,8 @@ export interface NavItemConfig {
     | 'UserCog'
     | 'Shield'
     | 'FileClock'
-    | 'Settings';
+    | 'Settings'
+    | 'UserCheck';
   requiredPermission: PermissionKey;
 }
 
@@ -146,6 +147,14 @@ export const WORKSPACE_NAV_ITEMS: NavItemConfig[] = [
     group: 'governance',
     iconName: 'FileClock',
     requiredPermission: PERMISSIONS.AUDIT_READ,
+  },
+  {
+    id: 'profile-completion',
+    label: 'Complete Profile',
+    href: '/(workspace)/profile-completion',
+    group: 'account',
+    iconName: 'UserCheck',
+    requiredPermission: PERMISSIONS.DASHBOARD_READ,
   },
   {
     id: 'settings',

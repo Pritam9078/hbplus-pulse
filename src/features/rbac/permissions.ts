@@ -1,7 +1,10 @@
-import type { AuthContextUser } from '../../types/rbac';
+import { WORKSPACE_READABLE_STATUSES } from '../../constants/app';
+import type { AuthContextUser, UserProfile } from '../../types/rbac';
 
 export const PERMISSIONS = {
   DASHBOARD_READ: 'dashboard.read',
+  PROFILE_READ: 'profile.read',
+  PROFILE_UPDATE: 'profile.update',
   CLIENTS_READ: 'clients.read',
   CLIENTS_CREATE: 'clients.create',
   CLIENTS_UPDATE: 'clients.update',
@@ -41,19 +44,56 @@ export const PERMISSIONS = {
 
 export type PermissionKey = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
 
+export function isReadOnlyAccount(profile?: UserProfile | null): boolean {
+  if (!profile) return true;
+  return (
+    profile.status === 'pending_approval' ||
+    profile.status === 'approved_profile_incomplete'
+  );
+}
+
+export function isFullyActivatedUser(
+  user: AuthContextUser | null | undefined
+): boolean {
+  if (!user) return false;
+  return (
+    user.profile.status === 'active' &&
+    user.profile.is_profile_complete === true &&
+    user.profile.email_verified === true
+  );
+}
+
+/**
+ * Read-level permission check (allows pending_approval & approved_profile_incomplete
+ * users to explore permitted pages in read-only mode).
+ */
 export function hasPermission(
   user: AuthContextUser | null | undefined,
   permission: PermissionKey | string
 ): boolean {
-  if (!user || user.profile.status !== 'active') return false;
+  if (!user) return false;
+  if (!WORKSPACE_READABLE_STATUSES.includes(user.profile.status)) return false;
   return user.permissions.includes(permission);
+}
+
+/**
+ * Write / operational action permission check (strictly requires
+ * email_verified + admin_approved + 100% profile completion + active status).
+ */
+export function canPerformWriteAction(
+  user: AuthContextUser | null | undefined,
+  permission: PermissionKey | string
+): boolean {
+  if (!isFullyActivatedUser(user)) return false;
+  return Boolean(user?.permissions.includes(permission));
 }
 
 export function hasAnyPermission(
   user: AuthContextUser | null | undefined,
   required: string[]
 ): boolean {
-  if (!user || user.profile.status !== 'active') return false;
+  if (!user) return false;
+  if (!WORKSPACE_READABLE_STATUSES.includes(user.profile.status)) return false;
   return required.some((perm) => user.permissions.includes(perm));
 }
 
@@ -61,6 +101,7 @@ export function hasRole(
   user: AuthContextUser | null | undefined,
   slug: string
 ): boolean {
-  if (!user || user.profile.status !== 'active') return false;
+  if (!user) return false;
+  if (!WORKSPACE_READABLE_STATUSES.includes(user.profile.status)) return false;
   return user.roles.some((role) => role.slug === slug);
 }

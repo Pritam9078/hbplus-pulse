@@ -176,7 +176,7 @@ export default function UnifiedDashboardScreen() {
       pendingFollowUpsCount: followUpsRes.count ?? 0,
       totalUsersCount: users.length,
       activeUsersCount: users.filter((u) => u.status === 'active').length,
-      pendingApprovalsCount: users.filter((u) => u.status === 'pending').length,
+      pendingApprovalsCount: users.filter((u) => u.status === 'pending_approval').length,
       coachesCount: coachesRes.count ?? 0,
       nutritionistsCount: nutriRes.count ?? 0,
       upcomingSessions: sessions
@@ -246,7 +246,7 @@ export default function UnifiedDashboardScreen() {
           </View>
 
           <View style={styles.quickActions}>
-            <PermissionGate permission={PERMISSIONS.USERS_APPROVE}>
+            <PermissionGate permission={PERMISSIONS.USERS_APPROVE} mode="write">
               <Button
                 title={
                   data.pendingApprovalsCount > 0
@@ -259,7 +259,7 @@ export default function UnifiedDashboardScreen() {
                 onPress={() => router.push('/(workspace)/team')}
               />
             </PermissionGate>
-            <PermissionGate permission={PERMISSIONS.SESSIONS_CREATE}>
+            <PermissionGate permission={PERMISSIONS.SESSIONS_CREATE} mode="write">
               <Button
                 title="Schedule Session"
                 variant="secondary"
@@ -267,7 +267,7 @@ export default function UnifiedDashboardScreen() {
                 onPress={() => router.push('/(workspace)/sessions')}
               />
             </PermissionGate>
-            <PermissionGate permission={PERMISSIONS.TASKS_CREATE}>
+            <PermissionGate permission={PERMISSIONS.TASKS_CREATE} mode="write">
               <Button
                 title="New Task"
                 variant="outline"

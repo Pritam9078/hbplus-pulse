@@ -1,10 +1,11 @@
 import { Redirect } from 'expo-router';
 import React from 'react';
 import { LoadingState } from '@/components/common';
+import { WORKSPACE_READABLE_STATUSES } from '@/constants/app';
 import { useAuthStore } from '@/store/authStore';
 
 export default function IndexRoute() {
-  const { session, profile, isInitialized } = useAuthStore();
+  const { session, profile, roles, isInitialized } = useAuthStore();
 
   if (!isInitialized) {
     return <LoadingState fullScreen message="Verifying HB+ session..." />;
@@ -14,13 +15,21 @@ export default function IndexRoute() {
     return <Redirect href="/(auth)/login" />;
   }
 
-  if (!profile || profile.status === 'pending') {
-    return <Redirect href="/(auth)/pending" />;
+  if (!profile || profile.status === 'pending_email_verification') {
+    return <Redirect href="/(auth)/verify-email" />;
   }
 
-  if (profile.status === 'suspended' || profile.status === 'deactivated') {
-    return <Redirect href="/(auth)/restricted" />;
+  if (
+    roles.length === 0 &&
+    !profile.requested_role_slug &&
+    profile.status === 'pending_approval'
+  ) {
+    return <Redirect href="/(auth)/select-role" />;
   }
 
-  return <Redirect href="/(workspace)" />;
+  if (WORKSPACE_READABLE_STATUSES.includes(profile.status)) {
+    return <Redirect href="/(workspace)" />;
+  }
+
+  return <Redirect href="/(auth)/restricted" />;
 }

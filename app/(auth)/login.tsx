@@ -7,6 +7,7 @@ import {
   Mail,
   ShieldCheck,
   Sparkles,
+  User,
   Users,
 } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
@@ -15,20 +16,27 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { z } from 'zod';
+import {
+  type OnboardingRole,
+  RoleSelectorCards,
+} from '@/components/auth/RoleSelectorCards';
 import { Badge, BrandLogo, Button, Card, Input } from '@/components/common';
-import { ALLOWED_EMAIL_DOMAIN, AUTH_MESSAGES } from '@/constants/app';
+import {
+  ALLOWED_EMAIL_DOMAIN,
+  AUTH_MESSAGES,
+  WORKSPACE_READABLE_STATUSES,
+} from '@/constants/app';
 import { useResponsive } from '@/hooks/useResponsive';
 import {
-  requestAccessWithEmailPassword,
   signInWithEmailPassword,
   signInWithGoogle,
+  signUpWithEmailPassword,
 } from '@/services/authService';
 import { useAuthStore } from '@/store/authStore';
 import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { isAllowedCompanyEmail } from '@/utils/domain';
 
-const emailAuthSchema = z.object({
-  fullName: z.string().optional(),
+const signInSchema = z.object({
   email: z
     .string()
     .trim()
@@ -40,7 +48,35 @@ const emailAuthSchema = z.object({
   password: z.string().min(8, 'Password must be at least 8 characters.'),
 });
 
-type EmailAuthValues = z.infer<typeof emailAuthSchema>;
+const signUpSchema = z
+  .object({
+    fullName: z.string().trim().min(2, 'Full name must be at least 2 characters.'),
+    email: z
+      .string()
+      .trim()
+      .min(1, 'Official HB+ email is required.')
+      .email('Enter a valid email address.')
+      .refine((val) => isAllowedCompanyEmail(val), {
+        message: AUTH_MESSAGES.DOMAIN_RESTRICTED,
+      }),
+    password: z
+      .string()
+      .min(8, 'Password must be at least 8 characters.')
+      .regex(/[A-Z]/, 'Include at least one uppercase letter.')
+      .regex(/[a-z]/, 'Include at least one lowercase letter.')
+      .regex(/[0-9!@#$%^&*]/, 'Include at least one number or symbol.'),
+    confirmPassword: z.string().min(1, 'Please confirm your password.'),
+    role: z.enum(['coach', 'nutritionist'], {
+      message: 'Please select Coach or Nutritionist.',
+    }),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    path: ['confirmPassword'],
+    message: 'Passwords do not match.',
+  });
+
+type SignInValues = z.infer<typeof signInSchema>;
+type SignUpValues = z.infer<typeof signUpSchema>;
 
 function GoogleGlyph() {
   return (
@@ -67,9 +103,10 @@ function GoogleGlyph() {
 
 export default function LoginScreen() {
   const { isDesktop } = useResponsive();
-  const { session, profile, authError, setAuthError } = useAuthStore();
-  const [authMode, setAuthMode] = useState<'signin' | 'request'>('signin');
+  const { session, profile, roles, authError, setAuthError } = useAuthStore();
+  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isEmailLoading, setIsEmailLoading] = useState(false);
   const [statusNote, setStatusNote] = useState<{
@@ -79,12 +116,23 @@ export default function LoginScreen() {
   } | null>(null);
 
   useEffect(() => {
-    if (session && profile?.status === 'active') {
-      router.replace('/(workspace)');
-    } else if (session && profile?.status === 'pending') {
-      router.replace('/(auth)/pending');
+    if (!session || !profile) return;
+    if (profile.status === 'pending_email_verification') {
+      router.replace('/(auth)/verify-email');
+      return;
     }
-  }, [session, profile?.status]);
+    if (
+      roles.length === 0 &&
+      !profile.requested_role_slug &&
+      profile.status === 'pending_approval'
+    ) {
+      router.replace('/(auth)/select-role');
+      return;
+    }
+    if (WORKSPACE_READABLE_STATUSES.includes(profile.status)) {
+      router.replace('/(workspace)');
+    }
+  }, [session, profile, roles.length]);
 
   useEffect(() => {
     if (authError) {
@@ -96,35 +144,43 @@ export default function LoginScreen() {
     }
   }, [authError]);
 
-  const {
-    control,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<EmailAuthValues>({
-    resolver: zodResolver(emailAuthSchema),
+  const signInForm = useForm<SignInValues>({
+    resolver: zodResolver(signInSchema),
+    defaultValues: { email: '', password: '' },
+  });
+
+  const signUpForm = useForm<SignUpValues>({
+    resolver: zodResolver(signUpSchema),
     defaultValues: {
       fullName: '',
       email: '',
       password: '',
+      confirmPassword: '',
+      role: undefined as unknown as OnboardingRole,
     },
   });
 
-  const routeByResolution = (
-    resolution?: string
-  ) => {
-    if (resolution === 'active') {
+  const routeByResolution = (resolution?: string) => {
+    if (
+      resolution === 'active' ||
+      resolution === 'pending_approval' ||
+      resolution === 'approved_profile_incomplete'
+    ) {
       router.replace('/(workspace)');
-    } else if (resolution === 'pending') {
-      router.replace('/(auth)/pending');
+    } else if (resolution === 'needs_role_selection') {
+      router.replace('/(auth)/select-role');
+    } else if (resolution === 'pending_email_verification') {
+      router.replace('/(auth)/verify-email');
     } else if (
       resolution === 'domain_restricted' ||
-      resolution === 'suspended'
+      resolution === 'suspended' ||
+      resolution === 'rejected'
     ) {
       router.replace('/(auth)/restricted');
     }
   };
 
-  const handleGoogleLogin = async () => {
+  const handleGoogleAuth = async () => {
     setIsGoogleLoading(true);
     setStatusNote(null);
     setAuthError(null);
@@ -135,7 +191,7 @@ export default function LoginScreen() {
     if (res.error) {
       setStatusNote({
         tone: 'error',
-        title: 'Google Sign-In Error',
+        title: 'Google Auth Error',
         message: res.error,
       });
       return;
@@ -146,50 +202,59 @@ export default function LoginScreen() {
     }
   };
 
-  const onEmailSubmit = async (values: EmailAuthValues) => {
+  const onSignInSubmit = async (values: SignInValues) => {
     setIsEmailLoading(true);
     setStatusNote(null);
     setAuthError(null);
 
-    if (authMode === 'signin') {
-      const res = await signInWithEmailPassword(values.email, values.password);
-      setIsEmailLoading(false);
+    const res = await signInWithEmailPassword(values.email, values.password);
+    setIsEmailLoading(false);
 
-      if (res.resolution) {
-        routeByResolution(res.resolution);
-        return;
-      }
-
-      if (!res.ok) {
-        setStatusNote({
-          tone: 'error',
-          title: 'Sign-In Failed',
-          message: res.error ?? AUTH_MESSAGES.GENERIC_AUTH_ERROR,
-        });
-      }
+    if (res.resolution) {
+      routeByResolution(res.resolution);
       return;
     }
 
-    const reqRes = await requestAccessWithEmailPassword(
-      values.email,
-      values.password,
-      values.fullName
-    );
-    setIsEmailLoading(false);
-
-    if (!reqRes.ok) {
+    if (!res.ok) {
       setStatusNote({
         tone: 'error',
-        title: 'Access Request Failed',
-        message: reqRes.error ?? AUTH_MESSAGES.GENERIC_AUTH_ERROR,
+        title: 'Sign-In Failed',
+        message: res.error ?? AUTH_MESSAGES.GENERIC_AUTH_ERROR,
       });
+    }
+  };
+
+  const onSignUpSubmit = async (values: SignUpValues) => {
+    setIsEmailLoading(true);
+    setStatusNote(null);
+    setAuthError(null);
+
+    const res = await signUpWithEmailPassword({
+      fullName: values.fullName,
+      email: values.email,
+      password: values.password,
+      requestedRole: values.role,
+    });
+    setIsEmailLoading(false);
+
+    if (!res.ok) {
+      setStatusNote({
+        tone: 'error',
+        title: 'Sign Up Failed',
+        message: res.error ?? AUTH_MESSAGES.GENERIC_AUTH_ERROR,
+      });
+      return;
+    }
+
+    if (res.resolution && res.resolution !== 'pending_email_verification') {
+      routeByResolution(res.resolution);
       return;
     }
 
     setStatusNote({
       tone: 'info',
-      title: 'Access Request Submitted',
-      message: reqRes.message ?? AUTH_MESSAGES.ACCESS_PENDING,
+      title: 'Verify Your HB+ Email',
+      message: res.message ?? AUTH_MESSAGES.PENDING_EMAIL_VERIFICATION,
     });
   };
 
@@ -227,7 +292,7 @@ export default function LoginScreen() {
                 <Text style={styles.pillarTitle}>Domain & RLS Guarded</Text>
                 <Text style={styles.pillarBody}>
                   Verified @{ALLOWED_EMAIL_DOMAIN} Google OAuth & email credentials
-                  protected by PostgreSQL RLS.
+                  enforced by PostgreSQL RLS.
                 </Text>
               </Card>
 
@@ -235,9 +300,10 @@ export default function LoginScreen() {
                 <View style={[styles.iconCircle, { backgroundColor: colors.secondarySoft }]}>
                   <Users size={18} color={colors.secondaryDark} />
                 </View>
-                <Text style={styles.pillarTitle}>Dynamic RBAC Shell</Text>
+                <Text style={styles.pillarTitle}>Instant Workspace Preview</Text>
                 <Text style={styles.pillarBody}>
-                  Modules, clients, sessions, and team controls adapt to your live role.
+                  Explore your Coach or Nutritionist workspace in read-only mode while
+                  awaiting approval & 100% profile activation.
                 </Text>
               </Card>
             </View>
@@ -272,38 +338,40 @@ export default function LoginScreen() {
                   </Pressable>
                   <Pressable
                     onPress={() => {
-                      setAuthMode('request');
+                      setAuthMode('signup');
                       setStatusNote(null);
                     }}
                     style={[
                       styles.modeChip,
-                      authMode === 'request' && styles.modeChipActive,
+                      authMode === 'signup' && styles.modeChipActive,
                     ]}
                   >
                     <Text
                       style={[
                         styles.modeChipText,
-                        authMode === 'request' && styles.modeChipTextActive,
+                        authMode === 'signup' && styles.modeChipTextActive,
                       ]}
                     >
-                      Request Access
+                      Sign Up
                     </Text>
                   </Pressable>
                 </View>
               </View>
 
               <Text style={styles.cardTitle}>
-                {authMode === 'signin' ? 'Sign in to HB+ Pulse' : 'Request HB+ Access'}
+                {authMode === 'signin' ? 'Sign in to HB+ Pulse' : 'Create your HB+ Account'}
               </Text>
               <Text style={styles.cardSubtitle}>
-                Use your official{' '}
+                {authMode === 'signin'
+                  ? 'Use your official '
+                  : 'Register with your official '}
                 <Text style={styles.domainHighlight}>@{ALLOWED_EMAIL_DOMAIN}</Text>{' '}
-                Google account or credentials.
+                Google account or email.
               </Text>
             </View>
 
             <Button
-              title="Login with Google"
+              title={authMode === 'signin' ? 'Login with Google' : 'Sign up with Google'}
               variant="primary"
               size="lg"
               fullWidth
@@ -313,136 +381,272 @@ export default function LoginScreen() {
                   <GoogleGlyph />
                 </View>
               }
-              onPress={handleGoogleLogin}
+              onPress={handleGoogleAuth}
             />
 
             <View style={styles.dividerRow}>
               <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>or with official email & password</Text>
+              <Text style={styles.dividerText}>
+                {authMode === 'signin'
+                  ? 'or sign in with official email'
+                  : 'or register with official email'}
+              </Text>
               <View style={styles.dividerLine} />
             </View>
 
-            <View style={styles.form}>
-              {authMode === 'request' && (
+            {authMode === 'signin' ? (
+              <View style={styles.form}>
                 <Controller
-                  control={control}
+                  control={signInForm.control}
+                  name="email"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <Input
+                      label="Official HB+ Email"
+                      placeholder={`name@${ALLOWED_EMAIL_DOMAIN}`}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      keyboardType="email-address"
+                      leftIcon={<Mail size={16} color={colors.textMuted} />}
+                      value={value}
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      error={signInForm.formState.errors.email?.message}
+                    />
+                  )}
+                />
+
+                <Controller
+                  control={signInForm.control}
+                  name="password"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <View style={styles.passwordWrap}>
+                      <Input
+                        label="Password"
+                        placeholder="Minimum 8 characters"
+                        secureTextEntry={!showPassword}
+                        autoCapitalize="none"
+                        leftIcon={<Lock size={16} color={colors.textMuted} />}
+                        value={value}
+                        onBlur={onBlur}
+                        onChangeText={onChange}
+                        error={signInForm.formState.errors.password?.message}
+                        style={{ paddingRight: 36 }}
+                      />
+                      <Pressable
+                        accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                        onPress={() => setShowPassword((prev) => !prev)}
+                        style={styles.eyeButton}
+                      >
+                        {showPassword ? (
+                          <EyeOff size={17} color={colors.textSecondary} />
+                        ) : (
+                          <Eye size={17} color={colors.textSecondary} />
+                        )}
+                      </Pressable>
+                    </View>
+                  )}
+                />
+
+                {statusNote && (
+                  <View
+                    style={[
+                      styles.noticeBox,
+                      statusNote.tone === 'error' && styles.noticeBoxError,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.noticeTitle,
+                        statusNote.tone === 'error' && styles.noticeTitleError,
+                      ]}
+                    >
+                      {statusNote.title}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.noticeText,
+                        statusNote.tone === 'error' && styles.noticeTextError,
+                      ]}
+                    >
+                      {statusNote.message}
+                    </Text>
+                  </View>
+                )}
+
+                <Button
+                  title="Sign in with Email"
+                  variant="outline"
+                  size="md"
+                  fullWidth
+                  loading={isEmailLoading}
+                  onPress={() => signInForm.handleSubmit(onSignInSubmit)()}
+                />
+              </View>
+            ) : (
+              <View style={styles.form}>
+                <Controller
+                  control={signUpForm.control}
                   name="fullName"
                   render={({ field: { onChange, onBlur, value } }) => (
                     <Input
                       label="Full Name"
                       placeholder="Your full name"
-                      value={value ?? ''}
-                      onBlur={onBlur}
-                      onChangeText={onChange}
-                    />
-                  )}
-                />
-              )}
-
-              <Controller
-                control={control}
-                name="email"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <Input
-                    label="Official HB+ Email"
-                    placeholder={`name@${ALLOWED_EMAIL_DOMAIN}`}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    keyboardType="email-address"
-                    leftIcon={<Mail size={16} color={colors.textMuted} />}
-                    value={value}
-                    onBlur={onBlur}
-                    onChangeText={onChange}
-                    error={errors.email?.message}
-                  />
-                )}
-              />
-
-              <Controller
-                control={control}
-                name="password"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <View style={styles.passwordWrap}>
-                    <Input
-                      label="Password"
-                      placeholder="Minimum 8 characters"
-                      secureTextEntry={!showPassword}
-                      autoCapitalize="none"
-                      leftIcon={<Lock size={16} color={colors.textMuted} />}
+                      leftIcon={<User size={16} color={colors.textMuted} />}
                       value={value}
                       onBlur={onBlur}
                       onChangeText={onChange}
-                      error={errors.password?.message}
-                      style={{ paddingRight: 36 }}
+                      error={signUpForm.formState.errors.fullName?.message}
                     />
-                    <Pressable
-                      accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
-                      onPress={() => setShowPassword((prev) => !prev)}
-                      style={styles.eyeButton}
+                  )}
+                />
+
+                <Controller
+                  control={signUpForm.control}
+                  name="email"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <Input
+                      label="Official HB+ Email"
+                      placeholder={`name@${ALLOWED_EMAIL_DOMAIN}`}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      keyboardType="email-address"
+                      leftIcon={<Mail size={16} color={colors.textMuted} />}
+                      value={value}
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      error={signUpForm.formState.errors.email?.message}
+                    />
+                  )}
+                />
+
+                <Controller
+                  control={signUpForm.control}
+                  name="password"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <View style={styles.passwordWrap}>
+                      <Input
+                        label="Password"
+                        placeholder="8+ chars, upper, lower & number/symbol"
+                        secureTextEntry={!showPassword}
+                        autoCapitalize="none"
+                        leftIcon={<Lock size={16} color={colors.textMuted} />}
+                        value={value}
+                        onBlur={onBlur}
+                        onChangeText={onChange}
+                        error={signUpForm.formState.errors.password?.message}
+                        style={{ paddingRight: 36 }}
+                      />
+                      <Pressable
+                        accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                        onPress={() => setShowPassword((prev) => !prev)}
+                        style={styles.eyeButton}
+                      >
+                        {showPassword ? (
+                          <EyeOff size={17} color={colors.textSecondary} />
+                        ) : (
+                          <Eye size={17} color={colors.textSecondary} />
+                        )}
+                      </Pressable>
+                    </View>
+                  )}
+                />
+
+                <Controller
+                  control={signUpForm.control}
+                  name="confirmPassword"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <View style={styles.passwordWrap}>
+                      <Input
+                        label="Confirm Password"
+                        placeholder="Re-enter your password"
+                        secureTextEntry={!showConfirmPassword}
+                        autoCapitalize="none"
+                        leftIcon={<Lock size={16} color={colors.textMuted} />}
+                        value={value}
+                        onBlur={onBlur}
+                        onChangeText={onChange}
+                        error={signUpForm.formState.errors.confirmPassword?.message}
+                        style={{ paddingRight: 36 }}
+                      />
+                      <Pressable
+                        accessibilityLabel={
+                          showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'
+                        }
+                        onPress={() => setShowConfirmPassword((prev) => !prev)}
+                        style={styles.eyeButton}
+                      >
+                        {showConfirmPassword ? (
+                          <EyeOff size={17} color={colors.textSecondary} />
+                        ) : (
+                          <Eye size={17} color={colors.textSecondary} />
+                        )}
+                      </Pressable>
+                    </View>
+                  )}
+                />
+
+                <Controller
+                  control={signUpForm.control}
+                  name="role"
+                  render={({ field: { onChange, value } }) => (
+                    <RoleSelectorCards
+                      value={value ?? null}
+                      onChange={onChange}
+                      error={signUpForm.formState.errors.role?.message}
+                    />
+                  )}
+                />
+
+                {statusNote && (
+                  <View
+                    style={[
+                      styles.noticeBox,
+                      statusNote.tone === 'error' && styles.noticeBoxError,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.noticeTitle,
+                        statusNote.tone === 'error' && styles.noticeTitleError,
+                      ]}
                     >
-                      {showPassword ? (
-                        <EyeOff size={17} color={colors.textSecondary} />
-                      ) : (
-                        <Eye size={17} color={colors.textSecondary} />
-                      )}
-                    </Pressable>
+                      {statusNote.title}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.noticeText,
+                        statusNote.tone === 'error' && styles.noticeTextError,
+                      ]}
+                    >
+                      {statusNote.message}
+                    </Text>
                   </View>
                 )}
-              />
 
-              {statusNote && (
-                <View
-                  style={[
-                    styles.noticeBox,
-                    statusNote.tone === 'error' && styles.noticeBoxError,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.noticeTitle,
-                      statusNote.tone === 'error' && styles.noticeTitleError,
-                    ]}
-                  >
-                    {statusNote.title}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.noticeText,
-                      statusNote.tone === 'error' && styles.noticeTextError,
-                    ]}
-                  >
-                    {statusNote.message}
-                  </Text>
-                </View>
-              )}
-
-              <Button
-                title={
-                  authMode === 'signin'
-                    ? 'Sign in with Email'
-                    : 'Submit Access Request'
-                }
-                variant="outline"
-                size="md"
-                fullWidth
-                loading={isEmailLoading}
-                onPress={() => handleSubmit(onEmailSubmit)()}
-              />
-            </View>
+                <Button
+                  title="Create HB+ Account"
+                  variant="secondary"
+                  size="md"
+                  fullWidth
+                  loading={isEmailLoading}
+                  onPress={() => signUpForm.handleSubmit(onSignUpSubmit)()}
+                />
+              </View>
+            )}
 
             <View style={styles.instructionsBox}>
               <View style={styles.instructionRow}>
                 <Sparkles size={14} color={colors.primary} />
                 <Text style={styles.instructionText}>
-                  Personal domains (Gmail, Yahoo) are rejected across both Google &
-                  email login.
+                  Personal domains (Gmail, Yahoo) are rejected across Google and email
+                  authentication.
                 </Text>
               </View>
               <View style={styles.instructionRow}>
                 <ShieldCheck size={14} color={colors.secondaryDark} />
                 <Text style={styles.instructionText}>
-                  New @{ALLOWED_EMAIL_DOMAIN} accounts stay pending until approved by an
-                  HB+ administrator.
+                  New Coach & Nutritionist accounts get immediate read-only workspace
+                  access; editing unlocks after Admin approval + 100% profile completion.
                 </Text>
               </View>
             </View>
@@ -454,43 +658,20 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.canvas,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    padding: spacing.xl,
-    justifyContent: 'center',
-  },
-  scrollContentDesktop: {
-    padding: spacing.xxxl,
-  },
-  shell: {
-    width: '100%',
-    maxWidth: 1120,
-    alignSelf: 'center',
-    gap: spacing.xxl,
-  },
+  safeArea: { flex: 1, backgroundColor: colors.canvas },
+  scrollContent: { flexGrow: 1, padding: spacing.xl, justifyContent: 'center' },
+  scrollContentDesktop: { padding: spacing.xxxl },
+  shell: { width: '100%', maxWidth: 1140, alignSelf: 'center', gap: spacing.xxl },
   shellDesktop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.section,
   },
-  brandColumn: {
-    gap: spacing.xl,
-  },
-  brandColumnDesktop: {
-    flex: 1.1,
-  },
-  heroCopy: {
-    gap: spacing.md,
-  },
-  heroTitle: {
-    ...typography.editorialHero,
-    color: colors.textPrimary,
-  },
+  brandColumn: { gap: spacing.xl },
+  brandColumnDesktop: { flex: 1.05 },
+  heroCopy: { gap: spacing.md },
+  heroTitle: { ...typography.editorialHero, color: colors.textPrimary },
   heroSubtitle: {
     ...typography.body,
     fontSize: 15,
@@ -498,16 +679,8 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     maxWidth: 500,
   },
-  pillarGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.md,
-  },
-  pillarCard: {
-    flex: 1,
-    minWidth: 210,
-    gap: spacing.xs,
-  },
+  pillarGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  pillarCard: { flex: 1, minWidth: 210, gap: spacing.xs },
   iconCircle: {
     width: 36,
     height: 36,
@@ -516,25 +689,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: spacing.xs,
   },
-  pillarTitle: {
-    ...typography.h3,
-    fontSize: 15,
-    color: colors.textPrimary,
-  },
-  pillarBody: {
-    ...typography.caption,
-    lineHeight: 18,
-    color: colors.textSecondary,
-  },
-  authCard: {
-    width: '100%',
-    maxWidth: 460,
-    alignSelf: 'center',
-    gap: spacing.lg,
-  },
-  authHeader: {
-    gap: spacing.xs,
-  },
+  pillarTitle: { ...typography.h3, fontSize: 15, color: colors.textPrimary },
+  pillarBody: { ...typography.caption, lineHeight: 18, color: colors.textSecondary },
+  authCard: { width: '100%', maxWidth: 490, alignSelf: 'center', gap: spacing.lg },
+  authHeader: { gap: spacing.xs },
   authHeaderTop: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -552,10 +710,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     borderRadius: radii.pill,
   },
-  lockPillText: {
-    ...typography.caption,
-    color: colors.primary,
-  },
+  lockPillText: { ...typography.caption, color: colors.primary },
   modeSwitch: {
     flexDirection: 'row',
     backgroundColor: colors.surfaceSoft,
@@ -564,30 +719,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderSubtle,
   },
-  modeChip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: 5,
-    borderRadius: radii.pill,
-  },
-  modeChipActive: {
-    backgroundColor: colors.secondary,
-  },
+  modeChip: { paddingHorizontal: spacing.md, paddingVertical: 5, borderRadius: radii.pill },
+  modeChipActive: { backgroundColor: colors.secondary },
   modeChipText: {
     ...typography.caption,
     fontFamily: fontFamilies.heading,
     color: colors.textSecondary,
   },
-  modeChipTextActive: {
-    color: colors.textOnSecondary,
-  },
-  cardTitle: {
-    ...typography.h1,
-    color: colors.textPrimary,
-  },
-  cardSubtitle: {
-    ...typography.body,
-    color: colors.textSecondary,
-  },
+  modeChipTextActive: { color: colors.textOnSecondary },
+  cardTitle: { ...typography.h1, color: colors.textPrimary },
+  cardSubtitle: { ...typography.body, color: colors.textSecondary },
   domainHighlight: {
     fontFamily: typography.bodySemiBold.fontFamily,
     color: colors.primary,
@@ -600,32 +741,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dividerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: colors.borderSubtle,
-  },
-  dividerText: {
-    ...typography.caption,
-    color: colors.textMuted,
-  },
-  form: {
-    gap: spacing.md,
-  },
-  passwordWrap: {
-    position: 'relative',
-  },
-  eyeButton: {
-    position: 'absolute',
-    right: 12,
-    top: 33,
-    padding: 4,
-  },
+  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  dividerLine: { flex: 1, height: 1, backgroundColor: colors.borderSubtle },
+  dividerText: { ...typography.caption, color: colors.textMuted },
+  form: { gap: spacing.md },
+  passwordWrap: { position: 'relative' },
+  eyeButton: { position: 'absolute', right: 12, top: 33, padding: 4 },
   noticeBox: {
     backgroundColor: colors.secondarySoft,
     borderRadius: radii.md,
@@ -634,26 +755,15 @@ const styles = StyleSheet.create({
     borderColor: colors.secondaryTint,
     gap: spacing.xxs,
   },
-  noticeBoxError: {
-    backgroundColor: colors.dangerSoft,
-    borderColor: '#FECACA',
-  },
+  noticeBoxError: { backgroundColor: colors.dangerSoft, borderColor: '#FECACA' },
   noticeTitle: {
     ...typography.caption,
     fontFamily: fontFamilies.heading,
     color: colors.textOnSecondary,
   },
-  noticeTitleError: {
-    color: colors.danger,
-  },
-  noticeText: {
-    ...typography.caption,
-    color: colors.textOnSecondary,
-    lineHeight: 17,
-  },
-  noticeTextError: {
-    color: colors.danger,
-  },
+  noticeTitleError: { color: colors.danger },
+  noticeText: { ...typography.caption, color: colors.textOnSecondary, lineHeight: 17 },
+  noticeTextError: { color: colors.danger },
   instructionsBox: {
     backgroundColor: colors.surfaceSoft,
     borderRadius: radii.lg,
@@ -662,15 +772,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderSubtle,
   },
-  instructionRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-  },
-  instructionText: {
-    ...typography.caption,
-    flex: 1,
-    color: colors.textSecondary,
-    lineHeight: 17,
-  },
+  instructionRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  instructionText: { ...typography.caption, flex: 1, color: colors.textSecondary, lineHeight: 17 },
 });

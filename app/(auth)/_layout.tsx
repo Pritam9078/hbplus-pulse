@@ -12,6 +12,8 @@ export default function AuthLayout() {
     >
       <Stack.Screen name="login" />
       <Stack.Screen name="callback" />
+      <Stack.Screen name="select-role" />
+      <Stack.Screen name="verify-email" />
       <Stack.Screen name="restricted" />
       <Stack.Screen name="pending" />
     </Stack>

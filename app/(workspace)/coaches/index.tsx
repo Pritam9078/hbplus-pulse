@@ -72,7 +72,7 @@ function CoachesContent() {
           <Text style={styles.title}>Coach Management</Text>
           <Text style={styles.subtitle}>Manage fitness specialists, availability, and status.</Text>
         </View>
-        <PermissionGate permission={PERMISSIONS.COACHES_MANAGE}>
+        <PermissionGate permission={PERMISSIONS.COACHES_MANAGE} mode="write">
           <Button
             title={showAdd ? 'Cancel' : 'Add Coach'}
             size="sm"

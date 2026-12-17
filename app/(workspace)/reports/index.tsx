@@ -104,7 +104,7 @@ function ReportsContent() {
           <Text style={styles.title}>Reports & Analytics</Text>
           <Text style={styles.subtitle}>Live operational aggregations queried directly from Supabase.</Text>
         </View>
-        <PermissionGate permission={PERMISSIONS.REPORTS_EXPORT}>
+        <PermissionGate permission={PERMISSIONS.REPORTS_EXPORT} mode="write">
           <Button
             title="Export CSV"
             variant="primary"

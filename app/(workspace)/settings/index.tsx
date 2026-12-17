@@ -132,7 +132,7 @@ export default function SettingsProfileScreen() {
       </Card>
 
       {/* Admin Organization & Department Settings */}
-      <PermissionGate permission={PERMISSIONS.SETTINGS_MANAGE}>
+      <PermissionGate permission={PERMISSIONS.SETTINGS_MANAGE} mode="write">
         <Card variant="elevated" padding="xl" style={styles.card}>
           <View style={styles.sectionHead}>
             <ShieldCheck size={18} color={colors.primary} />

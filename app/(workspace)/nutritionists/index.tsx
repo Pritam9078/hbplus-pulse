@@ -72,7 +72,7 @@ function NutritionistsContent() {
           <Text style={styles.title}>Nutritionist Management</Text>
           <Text style={styles.subtitle}>Manage nutrition specialists, consultations, and capacity.</Text>
         </View>
-        <PermissionGate permission={PERMISSIONS.NUTRITIONISTS_MANAGE}>
+        <PermissionGate permission={PERMISSIONS.NUTRITIONISTS_MANAGE} mode="write">
           <Button
             title={showAdd ? 'Cancel' : 'Add Nutritionist'}
             size="sm"

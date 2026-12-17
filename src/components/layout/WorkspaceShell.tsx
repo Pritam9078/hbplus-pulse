@@ -18,6 +18,7 @@ import {
   Search,
   Settings,
   Shield,
+  UserCheck,
   UserCog,
   Users,
   X,
@@ -35,6 +36,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, BrandLogo } from '@/components/common';
+import { ApprovalStatusBanner } from '@/components/layout/ApprovalStatusBanner';
 import { RoleBadge } from '@/features/rbac/components';
 import {
   NAV_GROUP_LABELS,
@@ -65,6 +67,7 @@ const ICONS = {
   Shield,
   FileClock,
   Settings,
+  UserCheck,
 };
 
 function isPathActive(pathname: string, href: string): boolean {
@@ -329,6 +332,9 @@ export function WorkspaceShell({ children }: WorkspaceShellProps) {
             </View>
           </View>
 
+          {/* Persistent Onboarding & Approval Status Banner */}
+          <ApprovalStatusBanner />
+
           {/* Active Route Content */}
           <View style={styles.contentArea}>{children}</View>
         </View>
@@ -464,6 +470,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.divider,
     paddingTop: spacing.md,
+    paddingBottom: spacing.lg,
     gap: spacing.sm,
   },
   userMiniCard: {
