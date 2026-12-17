@@ -5,6 +5,7 @@ import { Badge, Button, Card, EmptyState, Input, LoadingState } from '@/componen
 import type { TaskPriority, TaskStatus } from '@/constants/app';
 import { PermissionGate, ProtectedRoute } from '@/features/rbac/components';
 import { PERMISSIONS } from '@/features/rbac/permissions';
+import { useResponsive } from '@/hooks/useResponsive';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { colors, radii, spacing, typography } from '@/theme';
@@ -13,6 +14,7 @@ import type { OperationalTask } from '@/types/database';
 const PRIORITIES: TaskPriority[] = ['low', 'medium', 'high', 'urgent'];
 
 function TasksContent() {
+  const { isMobile } = useResponsive();
   const { profile } = useAuthStore();
   const [tasks, setTasks] = useState<OperationalTask[]>([]);
   const [team, setTeam] = useState<Array<{ id: string; full_name: string }>>([]);
@@ -75,7 +77,10 @@ function TasksContent() {
     filter === 'all' ? tasks : tasks.filter((t) => t.status === filter);
 
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={[styles.container, isMobile && styles.containerMobile]}
+    >
       <View style={styles.headerRow}>
         <View>
           <Text style={styles.title}>Task Management</Text>
@@ -207,7 +212,15 @@ export default function TasksScreen() {
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  container: { padding: spacing.xl, gap: spacing.lg, paddingBottom: spacing.section },
+  container: {
+    padding: spacing.xl,
+    gap: spacing.lg,
+    paddingBottom: spacing.section,
+    width: '100%',
+    maxWidth: 1280,
+    alignSelf: 'center',
+  },
+  containerMobile: { padding: spacing.md, gap: spacing.md },
   headerRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
   title: { ...typography.h1, color: colors.textPrimary },
   subtitle: { ...typography.body, color: colors.textSecondary },

@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Badge, Button, Card, EmptyState, Input, LoadingState } from '@/components/common';
 import { PermissionGate, ProtectedRoute } from '@/features/rbac/components';
 import { PERMISSIONS } from '@/features/rbac/permissions';
+import { useResponsive } from '@/hooks/useResponsive';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { colors, radii, spacing, typography } from '@/theme';
@@ -18,6 +19,7 @@ interface ProgressRow {
 }
 
 function FitnessProgressContent() {
+  const { isMobile } = useResponsive();
   const { profile } = useAuthStore();
   const [records, setRecords] = useState<ProgressRow[]>([]);
   const [clients, setClients] = useState<Array<{ id: string; full_name: string }>>([]);
@@ -65,7 +67,10 @@ function FitnessProgressContent() {
   if (loading) return <LoadingState message="Loading Fitness Progress..." />;
 
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={[styles.container, isMobile && styles.containerMobile]}
+    >
       <View style={styles.headerRow}>
         <View>
           <Text style={styles.title}>Fitness Progress</Text>
@@ -133,7 +138,15 @@ export default function FitnessScreen() {
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  container: { padding: spacing.xl, gap: spacing.lg },
+  container: {
+    padding: spacing.xl,
+    gap: spacing.lg,
+    paddingBottom: spacing.section,
+    width: '100%',
+    maxWidth: 1280,
+    alignSelf: 'center',
+  },
+  containerMobile: { padding: spacing.md, gap: spacing.md },
   headerRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
   title: { ...typography.h1, color: colors.textPrimary },
   subtitle: { ...typography.body, color: colors.textSecondary },

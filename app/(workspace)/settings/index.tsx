@@ -6,6 +6,7 @@ import { Avatar, Badge, Button, Card, Input } from '@/components/common';
 import { ALLOWED_EMAIL_DOMAIN } from '@/constants/app';
 import { PermissionGate, RoleBadge } from '@/features/rbac/components';
 import { PERMISSIONS } from '@/features/rbac/permissions';
+import { useResponsive } from '@/hooks/useResponsive';
 import { supabase } from '@/lib/supabase';
 import { signOutUser } from '@/services/authService';
 import { useAuthStore } from '@/store/authStore';
@@ -13,6 +14,7 @@ import { colors, spacing, typography } from '@/theme';
 import type { Department } from '@/types/database';
 
 export default function SettingsProfileScreen() {
+  const { isMobile } = useResponsive();
   const { profile, roles, permissions } = useAuthStore();
   const [departments, setDepartments] = useState<Department[]>([]);
   const [newDeptName, setNewDeptName] = useState('');
@@ -76,7 +78,10 @@ export default function SettingsProfileScreen() {
   };
 
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={[styles.container, isMobile && styles.containerMobile]}
+    >
       <Text style={styles.title}>Profile & System Settings</Text>
 
       {feedback && (
@@ -195,7 +200,15 @@ export default function SettingsProfileScreen() {
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  container: { padding: spacing.xl, gap: spacing.lg, paddingBottom: spacing.section },
+  container: {
+    padding: spacing.xl,
+    gap: spacing.lg,
+    paddingBottom: spacing.section,
+    width: '100%',
+    maxWidth: 1280,
+    alignSelf: 'center',
+  },
+  containerMobile: { padding: spacing.md, gap: spacing.md },
   title: { ...typography.h1, color: colors.textPrimary },
   card: { gap: spacing.md },
   profileRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.lg },

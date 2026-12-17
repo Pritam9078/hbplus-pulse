@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { Badge, Button, Card, EmptyState, Input, LoadingState } from '@/components/common';
 import { PermissionGate, ProtectedRoute } from '@/features/rbac/components';
 import { PERMISSIONS } from '@/features/rbac/permissions';
+import { useResponsive } from '@/hooks/useResponsive';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
@@ -34,6 +35,7 @@ interface SpecialistOption {
 }
 
 function ClientsContent() {
+  const { isMobile } = useResponsive();
   const { profile } = useAuthStore();
   const [clients, setClients] = useState<ClientRecord[]>([]);
   const [assignments, setAssignments] = useState<Map<string, AssignmentInfo>>(new Map());
@@ -162,7 +164,10 @@ function ClientsContent() {
   }
 
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={[styles.container, isMobile && styles.containerMobile]}
+    >
       <View style={styles.headerRow}>
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>Client Management</Text>
@@ -203,7 +208,11 @@ function ClientsContent() {
                   value={value}
                   onChangeText={onChange}
                   error={errors.fullName?.message}
-                  containerStyle={{ flex: 1, minWidth: 200 }}
+                  containerStyle={{
+                    flex: 1,
+                    minWidth: isMobile ? 0 : 200,
+                    flexBasis: isMobile ? '100%' : undefined,
+                  }}
                 />
               )}
             />
@@ -217,7 +226,11 @@ function ClientsContent() {
                   value={value}
                   onChangeText={onChange}
                   error={errors.wellnessCategory?.message}
-                  containerStyle={{ flex: 1, minWidth: 200 }}
+                  containerStyle={{
+                    flex: 1,
+                    minWidth: isMobile ? 0 : 200,
+                    flexBasis: isMobile ? '100%' : undefined,
+                  }}
                 />
               )}
             />
@@ -234,7 +247,11 @@ function ClientsContent() {
                   value={value ?? ''}
                   onChangeText={onChange}
                   error={errors.email?.message}
-                  containerStyle={{ flex: 1, minWidth: 200 }}
+                  containerStyle={{
+                    flex: 1,
+                    minWidth: isMobile ? 0 : 200,
+                    flexBasis: isMobile ? '100%' : undefined,
+                  }}
                 />
               )}
             />
@@ -247,7 +264,11 @@ function ClientsContent() {
                   placeholder="+91-..."
                   value={value ?? ''}
                   onChangeText={onChange}
-                  containerStyle={{ flex: 1, minWidth: 200 }}
+                  containerStyle={{
+                    flex: 1,
+                    minWidth: isMobile ? 0 : 200,
+                    flexBasis: isMobile ? '100%' : undefined,
+                  }}
                 />
               )}
             />
@@ -417,7 +438,15 @@ export default function ClientsScreen() {
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  container: { padding: spacing.xl, gap: spacing.lg, paddingBottom: spacing.section },
+  container: {
+    padding: spacing.xl,
+    gap: spacing.lg,
+    paddingBottom: spacing.section,
+    width: '100%',
+    maxWidth: 1280,
+    alignSelf: 'center',
+  },
+  containerMobile: { padding: spacing.md, gap: spacing.md },
   headerRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

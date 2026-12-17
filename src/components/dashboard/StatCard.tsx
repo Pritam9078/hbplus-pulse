@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Card } from '@/components/common';
+import { useResponsive } from '@/hooks/useResponsive';
 import { colors, radii, spacing, typography } from '@/theme';
 
 interface StatCardProps {
@@ -24,8 +25,13 @@ export function StatCard({
   icon,
   accent = 'violet',
 }: StatCardProps) {
+  const { isMobile } = useResponsive();
   return (
-    <Card variant="elevated" padding="lg" style={styles.card}>
+    <Card
+      variant="elevated"
+      padding={isMobile ? 'md' : 'lg'}
+      style={[styles.card, isMobile && styles.cardMobile]}
+    >
       <View style={styles.topRow}>
         <Text style={styles.label}>{label}</Text>
         <View style={[styles.iconBox, { backgroundColor: ACCENT_BG[accent] }]}>
@@ -43,6 +49,9 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 195,
     gap: spacing.xs,
+  },
+  cardMobile: {
+    minWidth: 142,
   },
   topRow: {
     flexDirection: 'row',

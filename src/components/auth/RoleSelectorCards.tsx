@@ -1,6 +1,7 @@
 import { Apple, CheckCircle2, Dumbbell } from 'lucide-react-native';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useResponsive } from '@/hooks/useResponsive';
 import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 
 export type OnboardingRole = 'coach' | 'nutritionist';
@@ -40,6 +41,7 @@ export function RoleSelectorCards({
   onChange,
   error,
 }: RoleSelectorCardsProps) {
+  const { isMobile } = useResponsive();
   return (
     <View style={styles.wrapper}>
       <Text style={styles.label}>Select Your Role</Text>
@@ -59,6 +61,7 @@ export function RoleSelectorCards({
               onPress={() => onChange(opt.slug)}
               style={({ pressed }) => [
                 styles.card,
+                isMobile && styles.cardMobile,
                 selected && styles.cardSelected,
                 pressed && styles.cardPressed,
               ]}
@@ -116,6 +119,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     padding: spacing.md,
     gap: spacing.xs,
+  },
+  cardMobile: {
+    minWidth: 135,
   },
   cardSelected: {
     backgroundColor: colors.primarySoft,

@@ -28,6 +28,7 @@ import {
 } from '@/constants/app';
 import { PermissionGate, ProtectedRoute, RoleBadge } from '@/features/rbac/components';
 import { hasPermission, PERMISSIONS } from '@/features/rbac/permissions';
+import { useResponsive } from '@/hooks/useResponsive';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
@@ -77,6 +78,7 @@ function statusTone(status: AccountStatus): BadgeTone {
 }
 
 function TeamManagementContent() {
+  const { isMobile } = useResponsive();
   const { profile: currentUser, roles: currentRoles, permissions: currentPerms } =
     useAuthStore();
   const authUser = currentUser
@@ -360,7 +362,10 @@ function TeamManagementContent() {
   }
 
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={[styles.container, isMobile && styles.containerMobile]}
+    >
       <View style={styles.headerRow}>
         <View style={{ flex: 1 }}>
           <View style={styles.titleRow}>
@@ -412,7 +417,11 @@ function TeamManagementContent() {
                   value={value}
                   onChangeText={onChange}
                   error={errors.fullName?.message}
-                  containerStyle={{ flex: 1, minWidth: 220 }}
+                  containerStyle={{
+                    flex: 1,
+                    minWidth: isMobile ? 0 : 220,
+                    flexBasis: isMobile ? '100%' : undefined,
+                  }}
                 />
               )}
             />
@@ -427,7 +436,11 @@ function TeamManagementContent() {
                   value={value}
                   onChangeText={onChange}
                   error={errors.email?.message}
-                  containerStyle={{ flex: 1, minWidth: 220 }}
+                  containerStyle={{
+                    flex: 1,
+                    minWidth: isMobile ? 0 : 220,
+                    flexBasis: isMobile ? '100%' : undefined,
+                  }}
                 />
               )}
             />
@@ -837,7 +850,15 @@ export default function TeamManagementScreen() {
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  container: { padding: spacing.xl, gap: spacing.lg, paddingBottom: spacing.section },
+  container: {
+    padding: spacing.xl,
+    gap: spacing.lg,
+    paddingBottom: spacing.section,
+    width: '100%',
+    maxWidth: 1280,
+    alignSelf: 'center',
+  },
+  containerMobile: { padding: spacing.md, gap: spacing.md },
   headerRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

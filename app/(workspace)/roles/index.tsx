@@ -8,6 +8,7 @@ import { Badge, Button, Card, Input, LoadingState } from '@/components/common';
 import { ALLOWED_EMAIL_DOMAIN, AUTH_MESSAGES } from '@/constants/app';
 import { PermissionGate, ProtectedRoute } from '@/features/rbac/components';
 import { hasPermission, canPerformWriteAction, PERMISSIONS } from '@/features/rbac/permissions';
+import { useResponsive } from '@/hooks/useResponsive';
 import { supabase } from '@/lib/supabase';
 import { hydrateSessionContext } from '@/services/authService';
 import { useAuthStore } from '@/store/authStore';
@@ -34,6 +35,7 @@ type CreateRoleValues = z.infer<typeof createRoleSchema>;
 type AssignByEmailValues = z.infer<typeof assignByEmailSchema>;
 
 function RolesPermissionsContent() {
+  const { isMobile } = useResponsive();
   const { session, profile, roles: userRoles, permissions: userPerms } = useAuthStore();
   const authUser = profile ? { profile, roles: userRoles, permissions: userPerms } : null;
   const canManageMatrix = canPerformWriteAction(authUser, PERMISSIONS.PERMISSIONS_MANAGE);
@@ -216,10 +218,15 @@ function RolesPermissionsContent() {
   const modules = Array.from(new Set(permissions.map((p) => p.module)));
 
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={[styles.container, isMobile && styles.containerMobile]}
+    >
       <View style={styles.headerRow}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Roles & Permission Matrix</Text>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[styles.title, isMobile && styles.titleMobile]}>
+            Roles & Permission Matrix
+          </Text>
           <Text style={styles.subtitle}>
             Dynamic database-driven RBAC. Roles can only be assigned to verified @
             {ALLOWED_EMAIL_DOMAIN} accounts.
@@ -295,7 +302,7 @@ function RolesPermissionsContent() {
             <Pressable
               key={role.id}
               onPress={() => setSelectedRoleId(role.id)}
-              style={{ flex: 1, minWidth: 210 }}
+              style={{ flex: 1, minWidth: isMobile ? 0 : 210, flexBasis: isMobile ? '100%' : undefined }}
             >
               <Card
                 variant={active ? 'cyan' : 'elevated'}
@@ -359,7 +366,7 @@ function RolesPermissionsContent() {
                   onBlur={onBlur}
                   onChangeText={onChange}
                   error={emailErrors.email?.message}
-                  containerStyle={{ flex: 1, minWidth: 240 }}
+                  containerStyle={{ flex: 1, minWidth: isMobile ? 0 : 240, width: isMobile ? '100%' : undefined }}
                 />
               )}
             />
@@ -420,6 +427,7 @@ function RolesPermissionsContent() {
                           onPress={() => handleTogglePermission(perm.id)}
                           style={[
                             styles.permChip,
+                            isMobile && styles.permChipMobile,
                             enabled && styles.permChipEnabled,
                             locked && styles.permChipLocked,
                           ]}
@@ -482,7 +490,15 @@ export default function RolesPermissionsScreen() {
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  container: { padding: spacing.xl, gap: spacing.lg, paddingBottom: spacing.section },
+  container: {
+    padding: spacing.xl,
+    gap: spacing.lg,
+    paddingBottom: spacing.section,
+    width: '100%',
+    maxWidth: 1280,
+    alignSelf: 'center',
+  },
+  containerMobile: { padding: spacing.md, gap: spacing.md },
   headerRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -491,6 +507,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   title: { ...typography.h1, color: colors.textPrimary },
+  titleMobile: { fontSize: 21, lineHeight: 27 },
   subtitle: { ...typography.body, color: colors.textSecondary },
   createCard: { gap: spacing.md },
   sectionTitle: { ...typography.h3, color: colors.textPrimary },
@@ -530,6 +547,11 @@ const styles = StyleSheet.create({
     minWidth: 250,
     flexGrow: 1,
     maxWidth: 340,
+  },
+  permChipMobile: {
+    minWidth: 0,
+    maxWidth: '100%',
+    flexBasis: '100%',
   },
   permChipEnabled: {
     backgroundColor: colors.primarySoft,

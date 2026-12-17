@@ -83,7 +83,7 @@ interface WorkspaceShellProps {
 }
 
 export function WorkspaceShell({ children }: WorkspaceShellProps) {
-  const { isDesktop } = useResponsive();
+  const { isDesktop, isMobile } = useResponsive();
   const pathname = usePathname();
   const { profile, roles, permissions } = useAuthStore();
   const {
@@ -257,7 +257,7 @@ export function WorkspaceShell({ children }: WorkspaceShellProps) {
         {/* Main Content Column */}
         <View style={styles.mainColumn}>
           {/* Top Header Bar */}
-          <View style={styles.topBar}>
+          <View style={[styles.topBar, isMobile && styles.topBarMobile]}>
             <View style={styles.topBarLeft}>
               {!isDesktop && (
                 <Pressable
@@ -268,8 +268,11 @@ export function WorkspaceShell({ children }: WorkspaceShellProps) {
                   <Menu size={20} color={colors.textPrimary} />
                 </Pressable>
               )}
-              <View>
-                <Text style={styles.pageTitle}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.pageTitle, isMobile && styles.pageTitleMobile]}
+                >
                   {activeNav?.label ?? 'HB+ Pulse'}
                 </Text>
                 {isDesktop && profile?.department_name && (
@@ -470,7 +473,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.divider,
     paddingTop: spacing.md,
-    paddingBottom: spacing.lg,
+    paddingBottom: spacing.xxxl,
     gap: spacing.sm,
   },
   userMiniCard: {
@@ -526,11 +529,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.md,
   },
+  topBarMobile: {
+    height: 58,
+    paddingHorizontal: spacing.md,
+    gap: spacing.sm,
+  },
   topBarLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.sm,
     flex: 1,
+    minWidth: 0,
   },
   menuBtn: {
     width: 38,
@@ -543,6 +552,10 @@ const styles = StyleSheet.create({
   pageTitle: {
     ...typography.h2,
     color: colors.textPrimary,
+  },
+  pageTitleMobile: {
+    fontSize: 17,
+    lineHeight: 22,
   },
   pageSubtitle: {
     ...typography.caption,

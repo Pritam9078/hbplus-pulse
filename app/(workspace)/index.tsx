@@ -19,6 +19,7 @@ import { Badge, Button, Card, EmptyState, LoadingState } from '@/components/comm
 import { StatCard } from '@/components/dashboard/StatCard';
 import { PermissionGate, RoleBadge } from '@/features/rbac/components';
 import { hasPermission, PERMISSIONS } from '@/features/rbac/permissions';
+import { useResponsive } from '@/hooks/useResponsive';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
@@ -79,6 +80,7 @@ const INITIAL_DATA: DashboardData = {
 };
 
 export default function UnifiedDashboardScreen() {
+  const { isMobile } = useResponsive();
   const { profile, roles, permissions } = useAuthStore();
   const [data, setData] = useState<DashboardData>(INITIAL_DATA);
   const [loading, setLoading] = useState(true);
@@ -215,7 +217,7 @@ export default function UnifiedDashboardScreen() {
   return (
     <ScrollView
       style={styles.scroll}
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[styles.container, isMobile && styles.containerMobile]}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -227,9 +229,9 @@ export default function UnifiedDashboardScreen() {
       }
     >
       {/* Welcome Banner */}
-      <Card variant="elevated" padding="xl" style={styles.welcomeCard}>
+      <Card variant="elevated" padding={isMobile ? 'lg' : 'xl'} style={styles.welcomeCard}>
         <View style={styles.welcomeRow}>
-          <View style={styles.welcomeCopy}>
+          <View style={[styles.welcomeCopy, isMobile && styles.fullMobile]}>
             <View style={styles.roleRow}>
               {roles.map((role) => (
                 <RoleBadge key={role.id} slug={role.slug} name={role.name} />
@@ -346,7 +348,11 @@ export default function UnifiedDashboardScreen() {
       <View style={styles.splitRow}>
         {/* Upcoming Sessions */}
         <PermissionGate permission={PERMISSIONS.SESSIONS_READ}>
-          <Card variant="elevated" padding="xl" style={styles.panelCard}>
+          <Card
+            variant="elevated"
+            padding={isMobile ? 'lg' : 'xl'}
+            style={[styles.panelCard, isMobile && styles.fullMobile]}
+          >
             <View style={styles.panelHeader}>
               <View style={styles.panelTitleRow}>
                 <CalendarDays size={18} color={colors.primary} />
@@ -383,7 +389,11 @@ export default function UnifiedDashboardScreen() {
 
         {/* Pending Tasks */}
         <PermissionGate permission={PERMISSIONS.TASKS_READ}>
-          <Card variant="elevated" padding="xl" style={styles.panelCard}>
+          <Card
+            variant="elevated"
+            padding={isMobile ? 'lg' : 'xl'}
+            style={[styles.panelCard, isMobile && styles.fullMobile]}
+          >
             <View style={styles.panelHeader}>
               <View style={styles.panelTitleRow}>
                 <CheckCircle2 size={18} color={colors.primary} />
@@ -427,7 +437,11 @@ export default function UnifiedDashboardScreen() {
 
       {/* Bottom Row: Weekly Activity + Notifications / RBAC Quick Glance */}
       <View style={styles.splitRow}>
-        <Card variant="elevated" padding="xl" style={styles.panelCard}>
+        <Card
+          variant="elevated"
+          padding={isMobile ? 'lg' : 'xl'}
+          style={[styles.panelCard, isMobile && styles.fullMobile]}
+        >
           <View style={styles.panelHeader}>
             <View style={styles.panelTitleRow}>
               <Activity size={18} color={colors.primary} />
@@ -460,7 +474,11 @@ export default function UnifiedDashboardScreen() {
           </View>
         </Card>
 
-        <Card variant="elevated" padding="xl" style={styles.panelCard}>
+        <Card
+          variant="elevated"
+          padding={isMobile ? 'lg' : 'xl'}
+          style={[styles.panelCard, isMobile && styles.fullMobile]}
+        >
           <View style={styles.panelHeader}>
             <View style={styles.panelTitleRow}>
               <Bell size={18} color={colors.primary} />
@@ -497,7 +515,7 @@ export default function UnifiedDashboardScreen() {
 
       <PermissionGate permission={PERMISSIONS.ROLES_READ}>
         <Card variant="cyan" padding="lg" style={styles.rbacBanner}>
-          <View style={styles.rbacBannerLeft}>
+          <View style={[styles.rbacBannerLeft, isMobile && styles.fullMobile]}>
             <Shield size={20} color={colors.textOnSecondary} />
             <View style={{ flex: 1 }}>
               <Text style={styles.rbacBannerTitle}>
@@ -529,6 +547,17 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     gap: spacing.xl,
     paddingBottom: spacing.section,
+    width: '100%',
+    maxWidth: 1280,
+    alignSelf: 'center',
+  },
+  containerMobile: {
+    padding: spacing.md,
+    gap: spacing.md,
+  },
+  fullMobile: {
+    minWidth: 0,
+    flexBasis: '100%',
   },
   welcomeCard: {
     gap: spacing.md,

@@ -102,7 +102,7 @@ function GoogleGlyph() {
 }
 
 export default function LoginScreen() {
-  const { isDesktop } = useResponsive();
+  const { isDesktop, isMobile } = useResponsive();
   const { session, profile, roles, authError, setAuthError } = useAuthStore();
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
   const [showPassword, setShowPassword] = useState(false);
@@ -263,6 +263,7 @@ export default function LoginScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
+          isMobile && styles.scrollContentMobile,
           isDesktop && styles.scrollContentDesktop,
         ]}
         showsVerticalScrollIndicator={false}
@@ -274,7 +275,7 @@ export default function LoginScreen() {
 
             <View style={styles.heroCopy}>
               <Badge label={`@${ALLOWED_EMAIL_DOMAIN} Internal Hub`} tone="cyan" />
-              <Text style={styles.heroTitle}>
+              <Text style={[styles.heroTitle, isMobile && styles.heroTitleMobile]}>
                 Unified Wellness Operations, Built for HB+.
               </Text>
               <Text style={styles.heroSubtitle}>
@@ -285,7 +286,11 @@ export default function LoginScreen() {
             </View>
 
             <View style={styles.pillarGrid}>
-              <Card variant="soft" padding="lg" style={styles.pillarCard}>
+              <Card
+                variant="soft"
+                padding="lg"
+                style={[styles.pillarCard, isMobile && styles.pillarCardMobile]}
+              >
                 <View style={[styles.iconCircle, { backgroundColor: colors.primarySoft }]}>
                   <ShieldCheck size={18} color={colors.primary} />
                 </View>
@@ -296,7 +301,11 @@ export default function LoginScreen() {
                 </Text>
               </Card>
 
-              <Card variant="soft" padding="lg" style={styles.pillarCard}>
+              <Card
+                variant="soft"
+                padding="lg"
+                style={[styles.pillarCard, isMobile && styles.pillarCardMobile]}
+              >
                 <View style={[styles.iconCircle, { backgroundColor: colors.secondarySoft }]}>
                   <Users size={18} color={colors.secondaryDark} />
                 </View>
@@ -309,7 +318,11 @@ export default function LoginScreen() {
             </View>
           </View>
 
-          <Card variant="elevated" padding="xxl" style={styles.authCard}>
+          <Card
+            variant="elevated"
+            padding={isMobile ? 'lg' : 'xxl'}
+            style={styles.authCard}
+          >
             <View style={styles.authHeader}>
               <View style={styles.authHeaderTop}>
                 <View style={styles.lockPill}>
@@ -524,7 +537,13 @@ export default function LoginScreen() {
                     control={signUpForm.control}
                     name="password"
                     render={({ field: { onChange, onBlur, value } }) => (
-                      <View style={[styles.passwordWrap, styles.passwordHalf]}>
+                      <View
+                        style={[
+                          styles.passwordWrap,
+                          styles.passwordHalf,
+                          isMobile && styles.fullBasis,
+                        ]}
+                      >
                         <Input
                           label="Password"
                           placeholder="8+ chars, A-z, 0-9"
@@ -556,7 +575,13 @@ export default function LoginScreen() {
                     control={signUpForm.control}
                     name="confirmPassword"
                     render={({ field: { onChange, onBlur, value } }) => (
-                      <View style={[styles.passwordWrap, styles.passwordHalf]}>
+                      <View
+                        style={[
+                          styles.passwordWrap,
+                          styles.passwordHalf,
+                          isMobile && styles.fullBasis,
+                        ]}
+                      >
                         <Input
                           label="Confirm Password"
                           placeholder="Re-enter password"
@@ -662,6 +687,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.canvas },
   scrollContent: { flexGrow: 1, padding: spacing.xl, justifyContent: 'center' },
+  scrollContentMobile: { padding: spacing.md },
   scrollContentDesktop: { padding: spacing.xxxl },
   shell: { width: '100%', maxWidth: 1140, alignSelf: 'center', gap: spacing.xxl },
   shellDesktop: {
@@ -674,6 +700,7 @@ const styles = StyleSheet.create({
   brandColumnDesktop: { flex: 1.05 },
   heroCopy: { gap: spacing.md },
   heroTitle: { ...typography.editorialHero, color: colors.textPrimary },
+  heroTitleMobile: { fontSize: 30, lineHeight: 36 },
   heroSubtitle: {
     ...typography.body,
     fontSize: 15,
@@ -683,6 +710,7 @@ const styles = StyleSheet.create({
   },
   pillarGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   pillarCard: { flex: 1, minWidth: 210, gap: spacing.xs },
+  pillarCardMobile: { minWidth: 0, flexBasis: '100%' },
   iconCircle: {
     width: 36,
     height: 36,
@@ -749,6 +777,7 @@ const styles = StyleSheet.create({
   form: { gap: spacing.md },
   passwordRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   passwordHalf: { flex: 1, minWidth: 185 },
+  fullBasis: { minWidth: 0, flexBasis: '100%' },
   passwordWrap: { position: 'relative' },
   eyeButton: { position: 'absolute', right: 12, top: 33, padding: 4 },
   noticeBox: {

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   Platform,
+  StyleProp,
   StyleSheet,
   Text,
   TextInput,
@@ -15,7 +16,7 @@ interface InputProps extends TextInputProps {
   error?: string;
   hint?: string;
   leftIcon?: React.ReactNode;
-  containerStyle?: ViewStyle;
+  containerStyle?: StyleProp<ViewStyle>;
 }
 
 export function Input({

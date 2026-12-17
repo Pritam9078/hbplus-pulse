@@ -5,6 +5,7 @@ import { Badge, Button, Card, EmptyState, Input, LoadingState } from '@/componen
 import type { SessionCategory, SessionStatus } from '@/constants/app';
 import { PermissionGate, ProtectedRoute } from '@/features/rbac/components';
 import { PERMISSIONS } from '@/features/rbac/permissions';
+import { useResponsive } from '@/hooks/useResponsive';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
@@ -32,6 +33,7 @@ interface SessionRow {
 }
 
 function SessionsContent() {
+  const { isMobile } = useResponsive();
   const { profile } = useAuthStore();
   const [sessions, setSessions] = useState<SessionRow[]>([]);
   const [clients, setClients] = useState<Array<{ id: string; full_name: string }>>([]);
@@ -122,7 +124,10 @@ function SessionsContent() {
       : sessions.filter((s) => s.status === statusFilter);
 
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={[styles.container, isMobile && styles.containerMobile]}
+    >
       <View style={styles.headerRow}>
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>Session Management</Text>
@@ -193,19 +198,23 @@ function SessionsContent() {
               label="Date (YYYY-MM-DD)"
               value={sessionDate}
               onChangeText={setSessionDate}
-              containerStyle={{ flex: 1, minWidth: 160 }}
+              containerStyle={{
+                flex: 1,
+                minWidth: isMobile ? 0 : 160,
+                flexBasis: isMobile ? '100%' : undefined,
+              }}
             />
             <Input
               label="Start Time"
               value={startTime}
               onChangeText={setStartTime}
-              containerStyle={{ flex: 1, minWidth: 120 }}
+              containerStyle={{ flex: 1, minWidth: isMobile ? 110 : 120 }}
             />
             <Input
               label="End Time"
               value={endTime}
               onChangeText={setEndTime}
-              containerStyle={{ flex: 1, minWidth: 120 }}
+              containerStyle={{ flex: 1, minWidth: isMobile ? 110 : 120 }}
             />
           </View>
 
@@ -306,7 +315,15 @@ export default function SessionsScreen() {
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  container: { padding: spacing.xl, gap: spacing.lg, paddingBottom: spacing.section },
+  container: {
+    padding: spacing.xl,
+    gap: spacing.lg,
+    paddingBottom: spacing.section,
+    width: '100%',
+    maxWidth: 1280,
+    alignSelf: 'center',
+  },
+  containerMobile: { padding: spacing.md, gap: spacing.md },
   headerRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
   title: { ...typography.h1, color: colors.textPrimary },
   subtitle: { ...typography.body, color: colors.textSecondary },

@@ -10,6 +10,7 @@ import {
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Avatar, Badge, Button, Card, Input } from '@/components/common';
+import { useResponsive } from '@/hooks/useResponsive';
 import { saveMyProfile } from '@/services/authService';
 import { useAuthStore } from '@/store/authStore';
 import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
@@ -36,6 +37,7 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 export default function ProfileCompletionScreen() {
+  const { isMobile } = useResponsive();
   const { profile, roles, profileCompletion } = useAuthStore();
 
   const roleSlug =
@@ -232,7 +234,10 @@ export default function ProfileCompletionScreen() {
   };
 
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={[styles.container, isMobile && styles.containerMobile]}
+    >
       <View style={styles.headerRow}>
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>Complete Your HB+ Profile</Text>
@@ -347,14 +352,14 @@ export default function ProfileCompletionScreen() {
             value={form.full_name}
             onChangeText={(v) => setField('full_name', v)}
             error={fieldErrors.full_name}
-            containerStyle={styles.halfInput}
+            containerStyle={[styles.halfInput, isMobile && styles.fullInput]}
           />
           <Input
             label="Official Email *"
             value={profile?.email ?? ''}
             editable={false}
             hint="Verified @hbplus.fit email (non-editable)"
-            containerStyle={styles.halfInput}
+            containerStyle={[styles.halfInput, isMobile && styles.fullInput]}
           />
           <Input
             label="Phone Number *"
@@ -362,21 +367,21 @@ export default function ProfileCompletionScreen() {
             value={form.phone}
             onChangeText={(v) => setField('phone', v)}
             error={fieldErrors.phone}
-            containerStyle={styles.halfInput}
+            containerStyle={[styles.halfInput, isMobile && styles.fullInput]}
           />
           <Input
             label="Date of Birth (Optional)"
             placeholder="YYYY-MM-DD"
             value={form.date_of_birth}
             onChangeText={(v) => setField('date_of_birth', v)}
-            containerStyle={styles.halfInput}
+            containerStyle={[styles.halfInput, isMobile && styles.fullInput]}
           />
           <Input
             label="Gender (Optional)"
             placeholder="Optional"
             value={form.gender}
             onChangeText={(v) => setField('gender', v)}
-            containerStyle={styles.halfInput}
+            containerStyle={[styles.halfInput, isMobile && styles.fullInput]}
           />
         </View>
       </Card>
@@ -397,21 +402,21 @@ export default function ProfileCompletionScreen() {
             value={form.city}
             onChangeText={(v) => setField('city', v)}
             error={fieldErrors.city}
-            containerStyle={styles.thirdInput}
+            containerStyle={[styles.thirdInput, isMobile && styles.fullInput]}
           />
           <Input
             label="State *"
             value={form.state}
             onChangeText={(v) => setField('state', v)}
             error={fieldErrors.state}
-            containerStyle={styles.thirdInput}
+            containerStyle={[styles.thirdInput, isMobile && styles.fullInput]}
           />
           <Input
             label="Country *"
             value={form.country}
             onChangeText={(v) => setField('country', v)}
             error={fieldErrors.country}
-            containerStyle={styles.thirdInput}
+            containerStyle={[styles.thirdInput, isMobile && styles.fullInput]}
           />
         </View>
 
@@ -421,14 +426,14 @@ export default function ProfileCompletionScreen() {
             value={form.emergency_contact_name}
             onChangeText={(v) => setField('emergency_contact_name', v)}
             error={fieldErrors.emergency_contact_name}
-            containerStyle={styles.halfInput}
+            containerStyle={[styles.halfInput, isMobile && styles.fullInput]}
           />
           <Input
             label="Emergency Contact Number *"
             value={form.emergency_contact_phone}
             onChangeText={(v) => setField('emergency_contact_phone', v)}
             error={fieldErrors.emergency_contact_phone}
-            containerStyle={styles.halfInput}
+            containerStyle={[styles.halfInput, isMobile && styles.fullInput]}
           />
         </View>
       </Card>
@@ -450,7 +455,7 @@ export default function ProfileCompletionScreen() {
               value={form.professional_title}
               onChangeText={(v) => setField('professional_title', v)}
               error={fieldErrors.professional_title}
-              containerStyle={styles.halfInput}
+              containerStyle={[styles.halfInput, isMobile && styles.fullInput]}
             />
             <Input
               label="Years of Experience *"
@@ -459,7 +464,7 @@ export default function ProfileCompletionScreen() {
               value={form.years_experience}
               onChangeText={(v) => setField('years_experience', v)}
               error={fieldErrors.years_experience}
-              containerStyle={styles.halfInput}
+              containerStyle={[styles.halfInput, isMobile && styles.fullInput]}
             />
             <Input
               label="Qualifications *"
@@ -467,7 +472,7 @@ export default function ProfileCompletionScreen() {
               value={form.qualifications}
               onChangeText={(v) => setField('qualifications', v)}
               error={fieldErrors.qualifications}
-              containerStyle={styles.halfInput}
+              containerStyle={[styles.halfInput, isMobile && styles.fullInput]}
             />
             <Input
               label="Certifications *"
@@ -475,7 +480,7 @@ export default function ProfileCompletionScreen() {
               value={form.certifications}
               onChangeText={(v) => setField('certifications', v)}
               error={fieldErrors.certifications}
-              containerStyle={styles.halfInput}
+              containerStyle={[styles.halfInput, isMobile && styles.fullInput]}
             />
             <Input
               label={
@@ -491,7 +496,7 @@ export default function ProfileCompletionScreen() {
               value={form.specializations}
               onChangeText={(v) => setField('specializations', v)}
               error={fieldErrors.specializations}
-              containerStyle={styles.halfInput}
+              containerStyle={[styles.halfInput, isMobile && styles.fullInput]}
             />
             <Input
               label="Availability *"
@@ -499,7 +504,7 @@ export default function ProfileCompletionScreen() {
               value={form.availability}
               onChangeText={(v) => setField('availability', v)}
               error={fieldErrors.availability}
-              containerStyle={styles.halfInput}
+              containerStyle={[styles.halfInput, isMobile && styles.fullInput]}
             />
             <Input
               label="Working Hours *"
@@ -507,7 +512,7 @@ export default function ProfileCompletionScreen() {
               value={form.working_hours}
               onChangeText={(v) => setField('working_hours', v)}
               error={fieldErrors.working_hours}
-              containerStyle={styles.halfInput}
+              containerStyle={[styles.halfInput, isMobile && styles.fullInput]}
             />
           </View>
           <Input
@@ -554,7 +559,15 @@ export default function ProfileCompletionScreen() {
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  container: { padding: spacing.xl, gap: spacing.lg, paddingBottom: spacing.section },
+  container: {
+    padding: spacing.xl,
+    gap: spacing.lg,
+    paddingBottom: spacing.section,
+    width: '100%',
+    maxWidth: 1280,
+    alignSelf: 'center',
+  },
+  containerMobile: { padding: spacing.md, gap: spacing.md },
   headerRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -606,5 +619,6 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   halfInput: { flex: 1, minWidth: 230 },
   thirdInput: { flex: 1, minWidth: 160 },
+  fullInput: { minWidth: 0, flexBasis: '100%' },
   actionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
 });

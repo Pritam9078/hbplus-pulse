@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Badge, Button, Card, EmptyState, Input, LoadingState } from '@/components/common';
 import { PermissionGate, ProtectedRoute } from '@/features/rbac/components';
 import { PERMISSIONS } from '@/features/rbac/permissions';
+import { useResponsive } from '@/hooks/useResponsive';
 import { supabase } from '@/lib/supabase';
 import { colors, radii, spacing, typography } from '@/theme';
 
@@ -18,6 +19,7 @@ interface NutriRow {
 }
 
 function NutritionistsContent() {
+  const { isMobile } = useResponsive();
   const [items, setItems] = useState<NutriRow[]>([]);
   const [candidates, setCandidates] = useState<Array<{ id: string; full_name: string; email: string }>>([]);
   const [loading, setLoading] = useState(true);
@@ -66,7 +68,10 @@ function NutritionistsContent() {
   if (loading) return <LoadingState message="Loading Nutritionist Directory..." />;
 
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={[styles.container, isMobile && styles.containerMobile]}
+    >
       <View style={styles.headerRow}>
         <View>
           <Text style={styles.title}>Nutritionist Management</Text>
@@ -146,7 +151,15 @@ export default function NutritionistsScreen() {
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  container: { padding: spacing.xl, gap: spacing.lg },
+  container: {
+    padding: spacing.xl,
+    gap: spacing.lg,
+    paddingBottom: spacing.section,
+    width: '100%',
+    maxWidth: 1280,
+    alignSelf: 'center',
+  },
+  containerMobile: { padding: spacing.md, gap: spacing.md },
   headerRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
   title: { ...typography.h1, color: colors.textPrimary },
   subtitle: { ...typography.body, color: colors.textSecondary },

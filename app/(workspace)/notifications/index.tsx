@@ -2,6 +2,7 @@ import { Bell, CheckCheck } from 'lucide-react-native';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Badge, Button, Card, EmptyState, LoadingState } from '@/components/common';
+import { useResponsive } from '@/hooks/useResponsive';
 import { supabase } from '@/lib/supabase';
 import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
@@ -9,6 +10,7 @@ import { colors, spacing, typography } from '@/theme';
 import type { NotificationItem } from '@/types/database';
 
 export default function NotificationsScreen() {
+  const { isMobile } = useResponsive();
   const { profile } = useAuthStore();
   const { setUnreadNotifications } = useUiStore();
   const [items, setItems] = useState<NotificationItem[]>([]);
@@ -53,7 +55,10 @@ export default function NotificationsScreen() {
   if (loading) return <LoadingState message="Loading Notifications..." />;
 
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={[styles.container, isMobile && styles.containerMobile]}
+    >
       <View style={styles.headerRow}>
         <View>
           <Text style={styles.title}>Notifications</Text>
@@ -101,7 +106,15 @@ export default function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  container: { padding: spacing.xl, gap: spacing.lg },
+  container: {
+    padding: spacing.xl,
+    gap: spacing.lg,
+    paddingBottom: spacing.section,
+    width: '100%',
+    maxWidth: 1280,
+    alignSelf: 'center',
+  },
+  containerMobile: { padding: spacing.md, gap: spacing.md },
   headerRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
   title: { ...typography.h1, color: colors.textPrimary },
   subtitle: { ...typography.body, color: colors.textSecondary },

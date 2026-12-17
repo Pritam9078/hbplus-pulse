@@ -4,10 +4,12 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Badge, Button } from '@/components/common';
 import { AUTH_MESSAGES } from '@/constants/app';
+import { useResponsive } from '@/hooks/useResponsive';
 import { useAuthStore } from '@/store/authStore';
 import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 
 export function ApprovalStatusBanner() {
+  const { isMobile } = useResponsive();
   const { profile, roles, profileCompletion } = useAuthStore();
 
   if (!profile || profile.status === 'active') {
@@ -34,10 +36,11 @@ export function ApprovalStatusBanner() {
     <View
       style={[
         styles.banner,
+        isMobile && styles.bannerMobile,
         isPendingApproval ? styles.bannerPending : styles.bannerApproved,
       ]}
     >
-      <View style={styles.left}>
+      <View style={[styles.left, isMobile && styles.leftMobile]}>
         <View style={styles.topMeta}>
           <View style={styles.iconRow}>
             {isPendingApproval ? (
@@ -81,6 +84,7 @@ export function ApprovalStatusBanner() {
         title={pct < 100 ? `Complete Profile (${pct}%)` : 'Review Profile'}
         variant={isPendingApproval ? 'outline' : 'primary'}
         size="sm"
+        fullWidth={isMobile}
         rightIcon={
           <ArrowRight
             size={14}
@@ -104,6 +108,11 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     borderBottomWidth: 1,
   },
+  bannerMobile: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    gap: spacing.sm,
+  },
   bannerPending: {
     backgroundColor: '#FFFBEB',
     borderBottomColor: '#FDE68A',
@@ -116,6 +125,10 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 260,
     gap: spacing.xs,
+  },
+  leftMobile: {
+    minWidth: 0,
+    flexBasis: '100%',
   },
   topMeta: {
     flexDirection: 'row',

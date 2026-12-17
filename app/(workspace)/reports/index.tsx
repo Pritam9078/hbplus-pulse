@@ -4,10 +4,12 @@ import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Badge, Button, Card, LoadingState } from '@/components/common';
 import { PermissionGate, ProtectedRoute } from '@/features/rbac/components';
 import { PERMISSIONS } from '@/features/rbac/permissions';
+import { useResponsive } from '@/hooks/useResponsive';
 import { supabase } from '@/lib/supabase';
 import { colors, radii, spacing, typography } from '@/theme';
 
 function ReportsContent() {
+  const { isMobile } = useResponsive();
   const [loading, setLoading] = useState(true);
   const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>({});
   const [taskCounts, setTaskCounts] = useState<Record<string, number>>({});
@@ -98,7 +100,10 @@ function ReportsContent() {
   };
 
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={[styles.container, isMobile && styles.containerMobile]}
+    >
       <View style={styles.headerRow}>
         <View>
           <Text style={styles.title}>Reports & Analytics</Text>
@@ -124,7 +129,11 @@ function ReportsContent() {
       )}
 
       <View style={styles.grid}>
-        <Card variant="elevated" padding="xl" style={styles.card}>
+        <Card
+          variant="elevated"
+          padding={isMobile ? 'lg' : 'xl'}
+          style={[styles.card, isMobile && styles.cardMobile]}
+        >
           <View style={styles.cardHead}>
             <Text style={styles.cardTitle}>Sessions by Category</Text>
             <Badge label="Live" tone="cyan" />
@@ -132,7 +141,11 @@ function ReportsContent() {
           {renderBars(categoryCounts, colors.primary)}
         </Card>
 
-        <Card variant="elevated" padding="xl" style={styles.card}>
+        <Card
+          variant="elevated"
+          padding={isMobile ? 'lg' : 'xl'}
+          style={[styles.card, isMobile && styles.cardMobile]}
+        >
           <View style={styles.cardHead}>
             <Text style={styles.cardTitle}>Task Completion Breakdown</Text>
             <Badge label="Live" tone="primary" />
@@ -140,7 +153,11 @@ function ReportsContent() {
           {renderBars(taskCounts, colors.secondaryDark)}
         </Card>
 
-        <Card variant="elevated" padding="xl" style={styles.card}>
+        <Card
+          variant="elevated"
+          padding={isMobile ? 'lg' : 'xl'}
+          style={[styles.card, isMobile && styles.cardMobile]}
+        >
           <View style={styles.cardHead}>
             <Text style={styles.cardTitle}>User Account Statuses</Text>
             <Badge label="RBAC Scoped" tone="blush" />
@@ -162,12 +179,21 @@ export default function ReportsScreen() {
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  container: { padding: spacing.xl, gap: spacing.lg, paddingBottom: spacing.section },
+  container: {
+    padding: spacing.xl,
+    gap: spacing.lg,
+    paddingBottom: spacing.section,
+    width: '100%',
+    maxWidth: 1280,
+    alignSelf: 'center',
+  },
+  containerMobile: { padding: spacing.md, gap: spacing.md },
   headerRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
   title: { ...typography.h1, color: colors.textPrimary },
   subtitle: { ...typography.body, color: colors.textSecondary },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
-  card: { flex: 1, minWidth: 290, gap: spacing.md },
+  card: { flex: 1, minWidth: 280, gap: spacing.md },
+  cardMobile: { minWidth: 0, flexBasis: '100%' },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   cardTitle: { ...typography.h3, color: colors.textPrimary },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
