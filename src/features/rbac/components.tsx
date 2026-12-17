@@ -88,7 +88,11 @@ export function AccessDenied({
         <View style={styles.deniedIcon}>
           <ShieldOff size={26} color={colors.danger} />
         </View>
-        <Badge label="403 • RBAC Protected" tone="danger" />
+        <Badge
+          label="403 • RBAC Protected"
+          tone="danger"
+          style={{ alignSelf: 'center' }}
+        />
         <Text style={styles.deniedTitle}>{title}</Text>
         <Text style={styles.deniedBody}>{description}</Text>
         <Button

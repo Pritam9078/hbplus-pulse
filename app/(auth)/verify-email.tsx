@@ -46,7 +46,11 @@ export default function VerifyEmailScreen() {
           <View style={styles.iconWrap}>
             <MailCheck size={28} color={colors.primary} />
           </View>
-          <Badge label="Email Verification Required" tone="warning" />
+          <Badge
+            label="Email Verification Required"
+            tone="warning"
+            style={{ alignSelf: 'center' }}
+          />
           <Text style={styles.title}>Verify Your @hbplus.fit Email</Text>
           <Text style={styles.message}>{AUTH_MESSAGES.PENDING_EMAIL_VERIFICATION}</Text>
           <Button

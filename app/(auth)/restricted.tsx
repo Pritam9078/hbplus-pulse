@@ -3,8 +3,8 @@ import { ArrowLeft, ShieldAlert } from 'lucide-react-native';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Badge, BrandLogo, Button, Card } from '@/components/common';
-import { ALLOWED_EMAIL_DOMAIN, AUTH_MESSAGES } from '@/constants/app';
+import { BrandLogo, Button, Card } from '@/components/common';
+import { AUTH_MESSAGES } from '@/constants/app';
 import { signOutUser } from '@/services/authService';
 import { useAuthStore } from '@/store/authStore';
 import { colors, radii, spacing, typography } from '@/theme';
@@ -28,7 +28,6 @@ export default function RestrictedScreen() {
           <View style={styles.iconWrap}>
             <ShieldAlert size={30} color={colors.danger} />
           </View>
-          <Badge label={`@${ALLOWED_EMAIL_DOMAIN} Domain Guard`} tone="danger" />
           <Text style={styles.title}>Access Restricted</Text>
           <Text style={styles.message}>
             {authError || AUTH_MESSAGES.DOMAIN_RESTRICTED}
