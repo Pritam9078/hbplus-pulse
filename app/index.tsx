@@ -1,7 +1,7 @@
 import { Redirect } from 'expo-router';
 import React from 'react';
 import { LoadingState } from '@/components/common';
-import { WORKSPACE_READABLE_STATUSES } from '@/constants/app';
+import { LandingPage } from '@/features/landing/LandingPage';
 import { useAuthStore } from '@/store/authStore';
 
 export default function IndexRoute() {
@@ -12,7 +12,7 @@ export default function IndexRoute() {
   }
 
   if (!session) {
-    return <Redirect href="/(auth)/login" />;
+    return <LandingPage />;
   }
 
   if (!profile || profile.status === 'pending_email_verification') {
@@ -27,7 +27,15 @@ export default function IndexRoute() {
     return <Redirect href="/(auth)/select-role" />;
   }
 
-  if (WORKSPACE_READABLE_STATUSES.includes(profile.status)) {
+  if (profile.status === 'pending_approval') {
+    return <Redirect href="/(workspace)" />;
+  }
+
+  if (profile.status === 'approved_profile_incomplete') {
+    return <Redirect href="/(workspace)/profile-completion" />;
+  }
+
+  if (profile.status === 'active') {
     return <Redirect href="/(workspace)" />;
   }
 
