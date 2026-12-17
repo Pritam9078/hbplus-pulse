@@ -93,14 +93,14 @@ export default function SettingsProfileScreen() {
       )}
 
       {/* My Profile Card */}
-      <Card variant="elevated" padding="xl" style={styles.card}>
+      <Card variant="elevated" padding={isMobile ? 'lg' : 'xl'} style={styles.card}>
         <View style={styles.profileRow}>
           <Avatar
             name={profile?.full_name ?? 'HB+'}
             uri={profile?.avatar_url}
             size={64}
           />
-          <View style={{ flex: 1, gap: 4 }}>
+          <View style={styles.profileInfo}>
             <Text style={styles.name}>{profile?.full_name}</Text>
             <Text style={styles.email}>{profile?.email}</Text>
             <View style={styles.badges}>
@@ -114,6 +114,7 @@ export default function SettingsProfileScreen() {
             title="Sign Out"
             variant="outline"
             size="sm"
+            fullWidth={isMobile}
             leftIcon={<LogOut size={15} color={colors.danger} />}
             onPress={handleSignOut}
           />
@@ -212,6 +213,7 @@ const styles = StyleSheet.create({
   title: { ...typography.h1, color: colors.textPrimary },
   card: { gap: spacing.md },
   profileRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.lg },
+  profileInfo: { flex: 1, minWidth: 180, gap: 4 },
   name: { ...typography.h2, color: colors.textPrimary },
   email: { ...typography.bodyMedium, color: colors.primary },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: 4 },
