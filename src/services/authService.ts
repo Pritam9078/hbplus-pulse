@@ -169,7 +169,6 @@ export async function signInWithGoogle(): Promise<{
       options: {
         redirectTo,
         queryParams: {
-          hd: ALLOWED_EMAIL_DOMAIN,
           prompt: 'select_account',
         },
       },
@@ -184,7 +183,6 @@ export async function signInWithGoogle(): Promise<{
       redirectTo,
       skipBrowserRedirect: true,
       queryParams: {
-        hd: ALLOWED_EMAIL_DOMAIN,
         prompt: 'select_account',
       },
     },
