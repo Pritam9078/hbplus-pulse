@@ -155,6 +155,24 @@ export function HeroSection({ onExplorePlatform, onLayoutY }: HeroSectionProps) 
           style={[styles.rightCol, isDesktop && styles.rightColDesktop]}
         >
           <View style={styles.mockupStage}>
+            {isDesktop && (
+              <Animated.View
+                style={[
+                  styles.floatPill,
+                  styles.floatTopRight,
+                  !reduceMotion && { transform: [{ translateY: floatAnim }] },
+                ]}
+              >
+                <View style={[styles.floatIcon, { backgroundColor: colors.primarySoft }]}>
+                  <Dumbbell size={14} color={colors.primary} />
+                </View>
+                <View>
+                  <Text style={styles.floatTitle}>Coach Workspace</Text>
+                  <Text style={styles.floatSub}>6 sessions scheduled</Text>
+                </View>
+              </Animated.View>
+            )}
+
             {/* Main Floating Dashboard Mockup */}
             <Card variant="elevated" padding={isMobile ? 'md' : 'lg'} style={styles.mockupFrame}>
               {/* Mockup Window Top Bar */}
@@ -272,28 +290,29 @@ export function HeroSection({ onExplorePlatform, onLayoutY }: HeroSectionProps) 
               </View>
             </Card>
 
-            {/* Subtle Floating Accent Badges (absolute on desktop, responsive row on compact screens) */}
-            <View style={[styles.floatingWrap, !isDesktop && styles.floatingWrapCompact]}>
-              <Animated.View
-                style={[
-                  styles.floatPill,
-                  isDesktop && styles.floatCoachDesktop,
-                  !reduceMotion && isDesktop && { transform: [{ translateY: floatAnim }] },
-                ]}
-              >
-                <View style={[styles.floatIcon, { backgroundColor: colors.primarySoft }]}>
-                  <Dumbbell size={14} color={colors.primary} />
+            {/* Subtle Floating Accent Cards framing the dashboard without overlapping content */}
+            <View
+              style={[
+                styles.floatingWrap,
+                styles.floatingWrapCompact,
+                isDesktop && styles.floatingWrapDesktopRow,
+              ]}
+            >
+              {!isDesktop && (
+                <View style={styles.floatPill}>
+                  <View style={[styles.floatIcon, { backgroundColor: colors.primarySoft }]}>
+                    <Dumbbell size={14} color={colors.primary} />
+                  </View>
+                  <View>
+                    <Text style={styles.floatTitle}>Coach Workspace</Text>
+                    <Text style={styles.floatSub}>6 sessions scheduled</Text>
+                  </View>
                 </View>
-                <View>
-                  <Text style={styles.floatTitle}>Coach Workspace</Text>
-                  <Text style={styles.floatSub}>6 sessions scheduled</Text>
-                </View>
-              </Animated.View>
+              )}
 
               <Animated.View
                 style={[
                   styles.floatPill,
-                  isDesktop && styles.floatNutritionDesktop,
                   !reduceMotion && isDesktop && { transform: [{ translateY: floatAnim }] },
                 ]}
               >
@@ -309,7 +328,6 @@ export function HeroSection({ onExplorePlatform, onLayoutY }: HeroSectionProps) 
               <Animated.View
                 style={[
                   styles.floatPill,
-                  isDesktop && styles.floatTeamDesktop,
                   !reduceMotion && isDesktop && { transform: [{ translateY: floatAnim }] },
                 ]}
               >
@@ -694,6 +712,14 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     justifyContent: 'center',
   },
+  floatingWrapDesktopRow: {
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.sm,
+  },
+  floatTopRight: {
+    alignSelf: 'flex-end',
+    marginRight: spacing.md,
+  },
   floatPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -705,21 +731,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     ...shadows.card,
-  },
-  floatCoachDesktop: {
-    position: 'absolute',
-    bottom: 295,
-    left: -26,
-  },
-  floatNutritionDesktop: {
-    position: 'absolute',
-    bottom: 135,
-    right: -22,
-  },
-  floatTeamDesktop: {
-    position: 'absolute',
-    bottom: -18,
-    left: 24,
   },
   floatIcon: {
     width: 30,
